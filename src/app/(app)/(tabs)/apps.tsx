@@ -1,5 +1,5 @@
 import { useFocusEffect } from "expo-router";
-import { ChevronRight, FlaskConical, Gift, LayoutGrid } from "lucide-react-native";
+import { ChevronRight, Gift, LayoutGrid } from "lucide-react-native";
 import { useCallback, useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { AppIcon } from "@/components/AppIcon";
@@ -17,7 +17,6 @@ import {
   recentAppIds,
   type MiniAppCategory,
 } from "@/data/miniApps";
-import { testMiniAppUrl } from "@/data/devApps";
 import { HostedAppIcon } from "@/components/HostedAppIcon";
 import { useLaunchMiniApp, useOpenApps } from "@/mini/OpenApps";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -260,34 +259,6 @@ export default function AppsScreen() {
           </View>
         )}
       </View>
-      {__DEV__ && browsing && (
-        <View style={styles.section}>
-          <SectionHeader title="Developer" />
-          <ListCard>
-            <View style={styles.appRow}>
-              <View style={[styles.devIcon, { backgroundColor: colors.chip }]}>
-                <FlaskConical size={19} color={colors.ink} strokeWidth={1.8} />
-              </View>
-              <View style={styles.flex}>
-                <Text weight="medium">Test Mini App</Text>
-                <Text size={12.5} color={colors.muted} numberOfLines={1} style={styles.sub}>
-                  {testMiniAppUrl}
-                </Text>
-              </View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Open Test Mini App"
-                onPress={() => openUrl(testMiniAppUrl, "Test Mini App")}
-                style={[styles.openOutline, { borderColor: colors.line }]}
-              >
-                <Text weight="semibold" size={12.5}>
-                  Open
-                </Text>
-              </Pressable>
-            </View>
-          </ListCard>
-        </View>
-      )}
     </Screen>
   );
 }

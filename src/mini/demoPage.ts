@@ -153,7 +153,12 @@ function genericPage(app: MiniApp, colors: Palette) {
   </script>`;
 }
 
+import { bundledAppsHtml } from "./bundledApps.generated";
+
 export function buildMiniAppPage(app: MiniApp, colors: Palette) {
+  if (bundledAppsHtml[app.id]) {
+    return bundledAppsHtml[app.id];
+  }
   const body = app.id === "healthconnect" ? healthConnectPage(colors) : genericPage(app, colors);
   return `<!doctype html>
 <html lang="en">

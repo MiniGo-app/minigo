@@ -46,6 +46,20 @@
     "patch-package": "^8.0.1",
     "typescript": "~6.0.3"
   },
+  "expo": {
+    "install": {
+      "exclude": [
+        "@expo/metro-runtime",
+        "expo",
+        "expo-constants",
+        "expo-crypto",
+        "expo-dev-client",
+        "expo-linking",
+        "expo-router",
+        "expo-splash-screen"
+      ]
+    }
+  },
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",

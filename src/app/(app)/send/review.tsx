@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { CircleAlert, Info, LockKeyhole, RefreshCw } from "lucide-react-native";
+import { CircleAlert, Info, LockKeyhole, RefreshCw, ScanFace } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { buildPayment } from "@minigo/wallet-sdk/core/horizon.ts";
@@ -25,7 +25,7 @@ export default function ReviewScreen() {
   const { colors } = useTheme();
   const router = useRouter();
   const toast = useToast();
-  const { send } = useWallet();
+  const { send, keyProtection } = useWallet();
   const { address } = useWalletData();
   const { account } = useChain();
   const minimumNewAccount = 2 * (account?.exists ? account.baseReserve : 0.5);
@@ -84,14 +84,24 @@ export default function ReviewScreen() {
     }
   };
 
+  const onSendPress = () => {
+    // If device biometric protection is active, getKeypair triggers OS biometrics.
+    // Do not double-prompt the user with in-app PIN and biometrics.
+    if (keyProtection === "device") {
+      submit();
+    } else {
+      setPinOpen(true);
+    }
+  };
+
   return (
     <StackScreen
       title="Review"
       footer={
         <Button
           label={sending ? "Sending…" : `Send ${formatAmount(code, Number(amount))}`}
-          icon={LockKeyhole}
-          onPress={() => setPinOpen(true)}
+          icon={keyProtection === "device" ? ScanFace : LockKeyhole}
+          onPress={onSendPress}
           disabled={check.state !== "ok"}
           loading={sending}
         />

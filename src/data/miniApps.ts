@@ -29,6 +29,7 @@ export type MiniApp = {
   // Some sites switch to a WalletConnect-only flow on phones, which MiniGo can't answer. Looking like a desktop
   // browser makes them use the injected Freighter instead.
   desktopMode?: boolean;
+  tags: string[];
 };
 
 export const miniApps: MiniApp[] = [
@@ -42,6 +43,7 @@ export const miniApps: MiniApp[] = [
     icon: Sparkles,
     logo: require("../../assets/partners/star-mines.png"),
     url: "https://minigo-star-mines.vercel.app",
+    tags: ["game", "arcade", "gems", "minefield", "mines", "rewards", "cashout", "risk", "jackpot", "airdrop"],
   },
   {
     id: "lucky-wheel",
@@ -53,6 +55,7 @@ export const miniApps: MiniApp[] = [
     icon: Sparkles,
     logo: require("../../assets/partners/lucky-wheel.png"),
     url: "https://minigo-lucky-wheel.vercel.app",
+    tags: ["game", "spin", "wheel", "rewards", "jackpot", "arcade", "airtime", "points", "prize", "daily"],
   },
   {
     id: "tab-split",
@@ -64,6 +67,7 @@ export const miniApps: MiniApp[] = [
     icon: Receipt,
     logo: require("../../assets/partners/tab-split.png"),
     url: "https://minigo-tab-split.vercel.app/",
+    tags: ["split", "bills", "pay", "payment", "social", "offramp", "request", "dining", "group", "escrow", "finance"],
   },
   {
     id: "vault-box",
@@ -75,6 +79,7 @@ export const miniApps: MiniApp[] = [
     icon: Vault,
     logo: require("../../assets/partners/vault-box.png"),
     url: "https://minigo-vault-box.vercel.app",
+    tags: ["vault", "savings", "save", "lock", "timelock", "escrow", "goal", "deposit", "finance", "offramp"],
   },
   {
     id: "flip-master",
@@ -86,6 +91,7 @@ export const miniApps: MiniApp[] = [
     icon: Coins,
     logo: require("../../assets/partners/flip-master.png"),
     url: "https://minigo-flip-master.vercel.app",
+    tags: ["game", "coin", "flip", "streak", "arcade", "double", "rewards", "bet", "gamble"],
   },
   {
     id: "chain-duel",
@@ -97,6 +103,7 @@ export const miniApps: MiniApp[] = [
     icon: Gamepad2,
     logo: require("../../assets/partners/chain-duel.png"),
     url: "https://chain-duel.vercel.app/",
+    tags: ["game", "duel", "arcade", "pvp", "1v1", "multiplayer", "escrow", "skill", "bet", "rewards"],
   },
   {
     id: "lcrd-escrow",
@@ -108,6 +115,7 @@ export const miniApps: MiniApp[] = [
     icon: Landmark,
     logo: require("../../assets/partners/lcrd.png"),
     url: "https://stellar.lcrd.fi/test-escrow.html",
+    tags: ["escrow", "swap", "lending", "credit", "collateral", "finance", "defi", "borrow", "loan"],
   },
 ];
 

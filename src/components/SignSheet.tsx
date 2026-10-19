@@ -1,4 +1,4 @@
-import { CircleAlert, LockKeyhole } from "lucide-react-native";
+import { CircleAlert, LockKeyhole, ScanFace } from "lucide-react-native";
 import { useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import type { ApprovalRequest } from "@minigo/wallet-sdk/host.ts";
@@ -22,7 +22,7 @@ type SignSheetProps = {
   app: HostedApp;
   request: SignApproval | null;
   onDecline: () => void;
-  // Called once the PIN checks out.
+  // Called once the PIN or biometrics checks out.
   onApprove: () => void;
 };
 
@@ -35,13 +35,24 @@ const titles: Record<SignApproval["kind"], string> = {
 // Signing sends nothing by itself. The mini app submits what it gets back.
 export function SignSheet({ app, request, onDecline, onApprove }: SignSheetProps) {
   const { colors } = useTheme();
-  const { verifyPin } = useWallet();
+  const { verifyPin, keyProtection } = useWallet();
   const lockout = useLockout();
   const [step, setStep] = useState<"review" | "pin">("review");
 
   const close = () => {
     setStep("review");
     onDecline();
+  };
+
+  const handleSign = () => {
+    // If device protection is active, getKeypair triggers OS biometrics directly.
+    // Do not double-prompt the user with in-app PIN and biometrics.
+    if (keyProtection === "device") {
+      setStep("review");
+      onApprove();
+    } else {
+      setStep("pin");
+    }
   };
 
   return (
@@ -124,7 +135,12 @@ export function SignSheet({ app, request, onDecline, onApprove }: SignSheetProps
 
           <View style={styles.actions}>
             <Button label="Decline" variant="secondary" style={styles.flex} onPress={close} />
-            <Button label="Sign" icon={LockKeyhole} style={styles.flex} onPress={() => setStep("pin")} />
+            <Button
+              label="Sign"
+              icon={keyProtection === "device" ? ScanFace : LockKeyhole}
+              style={styles.flex}
+              onPress={handleSign}
+            />
           </View>
         </>
       )}

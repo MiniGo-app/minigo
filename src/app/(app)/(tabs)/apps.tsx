@@ -47,18 +47,35 @@ export default function AppsScreen() {
   const featured = getMiniApp(featuredAppId);
   const recent = getMiniApps(recentAppIds);
   const needle = query.trim().toLowerCase();
+  const tokens = useMemo(() => (needle ? needle.split(/\s+/).filter(Boolean) : []), [needle]);
   const browsing = filter === "All" && !needle;
 
   const results = useMemo(
     () =>
       [...miniApps]
         .sort((a, b) => a.name.localeCompare(b.name))
-        .filter(
-          (app) =>
-            (filter === "All" || app.category === filter) &&
-            (!needle || `${app.name} ${app.detail}`.toLowerCase().includes(needle)),
-        ),
-    [filter, needle],
+        .filter((app) => {
+          if (filter !== "All" && app.category !== filter) return false;
+          if (!needle) return true;
+
+          const fields = [
+            app.name,
+            app.shortName,
+            app.detail,
+            app.category,
+            app.developer,
+            ...(app.tags || []),
+          ].map((f) => f.toLowerCase());
+
+          const corpus = fields.join(" ");
+
+          return (
+            corpus.includes(needle) ||
+            fields.some((field) => field.includes(needle)) ||
+            (tokens.length > 0 && tokens.every((token) => corpus.includes(token)))
+          );
+        }),
+    [filter, needle, tokens],
   );
 
   const claimReward = () => {
@@ -226,13 +243,18 @@ export default function AppsScreen() {
         {results.length > 0 ? (
           <ListCard>
             {results.map((app) => (
-              <View key={app.id} style={styles.appRow}>
+              <View key={app.id} style={[styles.appRow, needle ? styles.appRowSearching : null]}>
                 <AppIcon app={app} size={44} glyphSize={19} />
                 <View style={styles.flex}>
                   <Text weight="medium">{app.name}</Text>
                   <Text size={12.5} color={colors.muted} numberOfLines={1} style={styles.sub}>
                     {app.category} · {app.detail}
                   </Text>
+                  {needle && app.tags && app.tags.length > 0 ? (
+                    <Text size={11} color={colors.ink} numberOfLines={1} style={styles.tagsText}>
+                      {app.tags.slice(0, 4).map((t) => `#${t}`).join("  ")}
+                    </Text>
+                  ) : null}
                 </View>
                 <Pressable
                   accessibilityRole="button"
@@ -283,7 +305,9 @@ const styles = StyleSheet.create({
   recentRow: { marginTop: 12, flexDirection: "row", flexWrap: "wrap", gap: 14, justifyContent: "flex-start" },
   recent: { width: 68, alignItems: "center", gap: 8 },
   appRow: { height: 62, flexDirection: "row", alignItems: "center", gap: 14 },
+  appRowSearching: { height: undefined, minHeight: 68, paddingVertical: 10 },
   sub: { marginTop: 1 },
+  tagsText: { marginTop: 3, opacity: 0.75 },
   devIcon: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
   openOutline: { borderRadius: 999, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 7 },
   empty: { marginTop: 10, borderRadius: 20, borderWidth: 1, paddingHorizontal: 24, paddingVertical: 40, alignItems: "center" },

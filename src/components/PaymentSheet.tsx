@@ -1,4 +1,4 @@
-import { Info, LockKeyhole } from "lucide-react-native";
+import { Info, LockKeyhole, ScanFace } from "lucide-react-native";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import type { ApprovalRequest } from "@minigo/wallet-sdk/host.ts";
@@ -24,14 +24,14 @@ type PaymentSheetProps = {
   app: HostedApp;
   request: PaymentApproval | null;
   onDecline: () => void;
-  // Called once the PIN checks out.
+  // Called once the PIN or biometrics checks out.
   onApprove: () => void;
 };
 
-// A mini app's payment request: review first, then the PIN, in one sheet.
+// A mini app's payment request: review first, then biometrics or PIN, in one sheet.
 export function PaymentSheet({ app, request, onDecline, onApprove }: PaymentSheetProps) {
   const { colors } = useTheme();
-  const { verifyPin } = useWallet();
+  const { verifyPin, keyProtection } = useWallet();
   const { account } = useChain();
   const lockout = useLockout();
   const [step, setStep] = useState<"review" | "pin">("review");
@@ -44,6 +44,17 @@ export function PaymentSheet({ app, request, onDecline, onApprove }: PaymentShee
   const close = () => {
     setStep("review");
     onDecline();
+  };
+
+  const handlePay = () => {
+    // If device protection is active, getKeypair triggers OS biometrics directly.
+    // Do not double-prompt the user with in-app PIN and biometrics.
+    if (keyProtection === "device") {
+      setStep("review");
+      onApprove();
+    } else {
+      setStep("pin");
+    }
   };
 
   return (
@@ -89,10 +100,10 @@ export function PaymentSheet({ app, request, onDecline, onApprove }: PaymentShee
             <Button label="Decline" variant="secondary" style={styles.flex} onPress={close} />
             <Button
               label={short ? "Not enough" : "Pay"}
-              icon={short ? undefined : LockKeyhole}
+              icon={short ? undefined : keyProtection === "device" ? ScanFace : LockKeyhole}
               style={styles.flex}
               disabled={short}
-              onPress={() => setStep("pin")}
+              onPress={handlePay}
             />
           </View>
         </>

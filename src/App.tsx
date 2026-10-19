@@ -33,8 +33,16 @@ export function App() {
         </ol>
         <p className="dlg-note dlg-foot">An iPhone build is planned.</p>
         <div className="dlg-actions">
-          <a className="btn btn-solid btn-sm" href="https://minigo.app/minigo.apk" download="minigo.apk">
+          <a className="btn btn-solid btn-sm" href="/minigo.apk" download="minigo.apk">
             Download APK
+          </a>
+          <a
+            className="btn btn-ghost btn-sm"
+            href="https://github.com/MiniGo-app/landing-page/raw/main/public/minigo.apk"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub Mirror
           </a>
           <button className="btn btn-ghost btn-sm" type="button" onClick={close}>
             Close

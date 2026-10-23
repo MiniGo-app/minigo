@@ -369,11 +369,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   // doesn't wait for it.
   useEffect(() => {
     if (status !== "unlocked" || keyProtection !== "pin-only") return;
-    // A wallet that can be upgraded is upgraded on its first approved action, so unlocking never prompts.
-    phraseStore
-      .canProtect()
-      .then((canProtect) => (canProtect ? undefined : getKeypair()))
-      .catch(() => {});
+    getKeypair().catch(() => {});
   }, [status, keyProtection, getKeypair]);
 
   const recoverAccess = useCallback(

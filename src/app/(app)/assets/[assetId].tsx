@@ -32,7 +32,7 @@ export default function AssetScreen() {
   const router = useRouter();
   const { assetId } = useLocalSearchParams<{ assetId: string }>();
   const { account, history } = useChain();
-  const { changeTrust } = useWallet();
+  const { changeTrust, keyProtection } = useWallet();
   const price = useXlmPrice();
   const [confirming, setConfirming] = useState(false);
   const [removing, setRemoving] = useState(false);
@@ -144,8 +144,11 @@ export default function AssetScreen() {
               variant="danger"
               size="md"
               loading={removing}
-              disabled={asset.balance > 0}
-              onPress={() => setConfirming(true)}
+              disabled={asset.balance > 0 || keyProtection === "unknown"}
+              onPress={() => {
+                if (keyProtection === "device") void remove();
+                else if (keyProtection === "pin-only") setConfirming(true);
+              }}
             />
             <Text size={12.5} color={colors.muted} style={styles.removeHint}>
               {asset.balance > 0 ? `Send or swap your ${asset.code} first. Only an empty asset can be removed.` : `Frees the ${reserve} XLM this asset reserves.`}

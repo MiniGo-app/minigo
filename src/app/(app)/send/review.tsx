@@ -85,6 +85,7 @@ export default function ReviewScreen() {
   };
 
   const onSendPress = () => {
+    if (keyProtection === "unknown") return;
     // If device biometric protection is active, getKeypair triggers OS biometrics.
     // Do not double-prompt the user with in-app PIN and biometrics.
     if (keyProtection === "device") {
@@ -102,7 +103,7 @@ export default function ReviewScreen() {
           label={sending ? "Sending…" : `Send ${formatAmount(code, Number(amount))}`}
           icon={keyProtection === "device" ? ScanFace : LockKeyhole}
           onPress={onSendPress}
-          disabled={check.state !== "ok"}
+          disabled={check.state !== "ok" || keyProtection === "unknown"}
           loading={sending}
         />
       }

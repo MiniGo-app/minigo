@@ -45,6 +45,7 @@ export function SignSheet({ app, request, onDecline, onApprove }: SignSheetProps
   };
 
   const handleSign = () => {
+    if (keyProtection === "unknown") return;
     // If device protection is active, getKeypair triggers OS biometrics directly.
     // Do not double-prompt the user with in-app PIN and biometrics.
     if (keyProtection === "device") {
@@ -139,6 +140,7 @@ export function SignSheet({ app, request, onDecline, onApprove }: SignSheetProps
               label="Sign"
               icon={keyProtection === "device" ? ScanFace : LockKeyhole}
               style={styles.flex}
+              disabled={keyProtection === "unknown"}
               onPress={handleSign}
             />
           </View>

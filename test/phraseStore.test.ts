@@ -74,32 +74,14 @@ test("if the gated slot can't be written, the phrase still ends up stored (pin-o
   assert.equal(plainItems.get(PHRASE_KEY), PHRASE);
 });
 
-test("a wallet from before tiers is upgraded on first read: verified in the new slot, then the plain copy is removed", async () => {
+test("a wallet from before tiers stays PIN-only, even when the device supports biometrics", async () => {
   const { store, plainItems, deviceItems, state } = fake();
   plainItems.set(PHRASE_KEY, PHRASE); // old layout: no tier marker
-  assert.deepEqual(await store.read("Approve payment"), { ok: true, phrase: PHRASE, tier: "device" });
-  assert.equal(plainItems.has(PHRASE_KEY), false);
-  assert.equal(deviceItems.get(DEVICE_PHRASE_KEY), PHRASE);
-  assert.equal(state.prompts.length, 1, "the read-back is the user's authentication for this operation");
-  assert.equal(await store.tier(), "device");
-});
-
-test("cancelling the prompt during the upgrade does not release the phrase and keeps the old copy", async () => {
-  const { store, plainItems, deviceItems, state } = fake();
-  plainItems.set(PHRASE_KEY, PHRASE);
-  state.cancelNext = true;
-  assert.deepEqual(await store.read("Approve payment"), { ok: false, reason: "cancelled" });
-  assert.equal(plainItems.get(PHRASE_KEY), PHRASE, "nothing lost");
-  assert.equal(deviceItems.size, 0, "half-made copy cleaned up");
-  assert.deepEqual(await store.read("Approve payment"), { ok: true, phrase: PHRASE, tier: "device" }, "next try works");
-});
-
-test("an upgrade that fails for another reason leaves the wallet working in the plain slot", async () => {
-  const { store, plainItems, state } = fake({ deviceSetFails: true });
-  plainItems.set(PHRASE_KEY, PHRASE);
-  assert.deepEqual(await store.read("x"), { ok: true, phrase: PHRASE, tier: "pin-only" });
+  assert.deepEqual(await store.read("Approve payment"), { ok: true, phrase: PHRASE, tier: "pin-only" });
   assert.equal(plainItems.get(PHRASE_KEY), PHRASE);
+  assert.equal(deviceItems.size, 0);
   assert.deepEqual(state.prompts, []);
+  assert.equal(await store.tier(), "pin-only");
 });
 
 test("cancelling a device-tier read is 'cancelled' (retry), not 'invalidated'", async () => {

@@ -27,7 +27,7 @@ export default function ManageAssetsScreen() {
   const { colors } = useTheme();
   const toast = useToast();
   const router = useRouter();
-  const { changeTrust } = useWallet();
+  const { changeTrust, keyProtection } = useWallet();
   const { account } = useChain();
   const [pending, setPending] = useState<Pending | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -46,9 +46,9 @@ export default function ManageAssetsScreen() {
   const custom = trimmedCode && trimmedIssuer && !codeError && !issuerError ? new Asset(trimmedCode, trimmedIssuer) : null;
   const customExists = custom ? assets.some((asset) => asset.key === keyOf(custom)) : false;
 
-  const run = async () => {
-    if (!pending) return;
-    const { asset, remove } = pending;
+  const run = async (request = pending) => {
+    if (!request) return;
+    const { asset, remove } = request;
     const name = describeAsset(asset).name;
     setPending(null);
     setBusy(keyOf(asset));
@@ -64,6 +64,11 @@ export default function ManageAssetsScreen() {
     } finally {
       setBusy(null);
     }
+  };
+
+  const approve = (request: Pending) => {
+    if (keyProtection === "device") void run(request);
+    else if (keyProtection === "pin-only") setPending(request);
   };
 
   return (
@@ -101,7 +106,7 @@ export default function ManageAssetsScreen() {
                     accessibilityRole="button"
                     accessibilityLabel={`Remove ${asset.name}`}
                     hitSlop={10}
-                    onPress={() => setPending({ asset: new Asset(asset.code, asset.issuer!), remove: true })}
+                    onPress={() => approve({ asset: new Asset(asset.code, asset.issuer!), remove: true })}
                   >
                     <Trash2 size={18} color={colors.danger} strokeWidth={1.8} />
                   </Pressable>
@@ -125,7 +130,7 @@ export default function ManageAssetsScreen() {
             {busy === keyOf(USDC) ? (
               <ActivityIndicator color={colors.muted} />
             ) : (
-              <Button label="Add" icon={Plus} size="md" disabled={!canReserve} onPress={() => setPending({ asset: USDC, remove: false })} />
+              <Button label="Add" icon={Plus} size="md" disabled={!canReserve || keyProtection === "unknown"} onPress={() => approve({ asset: USDC, remove: false })} />
             )}
           </View>
         </Section>
@@ -156,8 +161,8 @@ export default function ManageAssetsScreen() {
           icon={Plus}
           variant="secondary"
           loading={!!custom && busy === keyOf(custom)}
-          disabled={!custom || customExists || !canReserve}
-          onPress={() => custom && setPending({ asset: custom, remove: false })}
+          disabled={!custom || customExists || !canReserve || keyProtection === "unknown"}
+          onPress={() => custom && approve({ asset: custom, remove: false })}
         />
       </View>
 
@@ -166,7 +171,7 @@ export default function ManageAssetsScreen() {
         title={pending?.remove ? "Remove asset" : "Add asset"}
         subtitle={pending ? `${pending.remove ? "Remove" : "Add"} ${describeAsset(pending.asset).name}${pending.remove ? ` and free ${reserve} XLM` : ` · reserves ${reserve} XLM`}` : undefined}
         onClose={() => setPending(null)}
-        onVerified={run}
+        onVerified={() => void run()}
       />
     </StackScreen>
   );

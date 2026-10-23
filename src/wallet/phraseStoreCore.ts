@@ -64,23 +64,6 @@ export function createPhraseStore(backend: PhraseBackend) {
     return "pin-only";
   }
 
-  // Keeps the plain copy until the new one reads back.
-  async function upgrade(phrase: string, prompt: string): Promise<PhraseRead> {
-    try {
-      await device.set(DEVICE_PHRASE_KEY, phrase);
-      const back = await device.get(DEVICE_PHRASE_KEY, prompt);
-      if (back !== phrase) throw new Error("readback mismatch");
-      await plain.set(TIER_KEY, "device");
-      await plain.remove(PHRASE_KEY);
-      return { ok: true, phrase, tier: "device" };
-    } catch (error) {
-      await device.remove(DEVICE_PHRASE_KEY).catch(() => {});
-      // Dismissing the prompt must not turn into "read it without authentication".
-      if (isCancel(error)) return { ok: false, reason: "cancelled" };
-      return { ok: true, phrase, tier: "pin-only" };
-    }
-  }
-
   async function read(prompt: string): Promise<PhraseRead> {
     const current = await tier();
     if (current === "missing") return { ok: false, reason: "missing" };
@@ -94,14 +77,14 @@ export function createPhraseStore(backend: PhraseBackend) {
     }
     const phrase = await plain.get(PHRASE_KEY);
     if (!phrase) return { ok: false, reason: "missing" };
-    return (await backend.deviceProtectionAvailable()) ? upgrade(phrase, prompt) : { ok: true, phrase, tier: "pin-only" };
+    return { ok: true, phrase, tier: "pin-only" };
   }
 
   async function clearAll() {
     await Promise.all([device.remove(DEVICE_PHRASE_KEY).catch(() => {}), plain.remove(PHRASE_KEY).catch(() => {}), plain.remove(TIER_KEY).catch(() => {})]);
   }
 
-  return { tier, store, read, clear: clearAll, canProtect: () => backend.deviceProtectionAvailable() };
+  return { tier, store, read, clear: clearAll };
 }
 
 

@@ -47,6 +47,7 @@ export function PaymentSheet({ app, request, onDecline, onApprove }: PaymentShee
   };
 
   const handlePay = () => {
+    if (keyProtection === "unknown") return;
     // If device protection is active, getKeypair triggers OS biometrics directly.
     // Do not double-prompt the user with in-app PIN and biometrics.
     if (keyProtection === "device") {
@@ -102,7 +103,7 @@ export function PaymentSheet({ app, request, onDecline, onApprove }: PaymentShee
               label={short ? "Not enough" : "Pay"}
               icon={short ? undefined : keyProtection === "device" ? ScanFace : LockKeyhole}
               style={styles.flex}
-              disabled={short}
+              disabled={short || keyProtection === "unknown"}
               onPress={handlePay}
             />
           </View>

@@ -1,0 +1,15 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls",
+      "delegate_permission/common.get_login_creds"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.minigo.wallet",
+      "sha256_cert_fingerprints": [
+        "71:BC:28:86:25:B8:43:A3:F4:C3:F8:6F:CA:D6:0C:1C:8F:AA:76:AF:79:45:3C:B5:10:00:D2:00:82:3A:3C:F6"
+      ]
+    }
+  }
+]

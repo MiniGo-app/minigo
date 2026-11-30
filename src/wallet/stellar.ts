@@ -9,6 +9,7 @@ import { wordlist } from "@scure/bip39/wordlists/english.js";
 
 const HARDENED = 0x80000000;
 const ACCOUNT_ID_VERSION = 6 << 3; // "G…"
+const CONTRACT_ID_VERSION = 2 << 3; // "C…"
 const BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
 export type StellarAccount = { publicKey: string; secretSeed: Uint8Array };
@@ -49,7 +50,8 @@ export function encodeAccountId(publicKey: Uint8Array) {
 
 export function isValidAccountId(value: string) {
   const bytes = base32Decode(value.trim());
-  if (!bytes || bytes.length !== 35 || bytes[0] !== ACCOUNT_ID_VERSION) return false;
+  if (!bytes || bytes.length !== 35) return false;
+  if (bytes[0] !== ACCOUNT_ID_VERSION && bytes[0] !== CONTRACT_ID_VERSION) return false;
   const checksum = crc16(bytes.subarray(0, 33));
   return bytes[33] === (checksum & 0xff) && bytes[34] === checksum >> 8;
 }

@@ -23,7 +23,7 @@ export default function PinScreen() {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   if (!draft?.profile) return <Redirect href="/onboarding" />;
-  const { phrase, address, profile, backup } = draft;
+  const { address, passkey, profile, backup } = draft;
 
   const finish = async (biometrics: boolean) => {
     setSaving(true);
@@ -35,7 +35,7 @@ export default function PinScreen() {
       }
     }
     // Creating the wallet unlocks it, which moves the app past onboarding.
-    await createWallet({ phrase, address, profile, pin, backup });
+    await createWallet({ address, passkey, profile, pin, backup });
     if (biometrics) updateSettings({ biometrics: true });
   };
 
@@ -92,7 +92,7 @@ export default function PinScreen() {
             return;
           }
           setSaving(true);
-          await createWallet({ phrase, address, profile, pin, backup });
+          await createWallet({ address, passkey, profile, pin, backup });
         }}
         notice={notice}
         disabled={saving}

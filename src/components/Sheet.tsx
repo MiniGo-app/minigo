@@ -1,17 +1,49 @@
-import type { ReactNode } from "react";
-import { Modal, Pressable, StyleSheet, View } from "react-native";
+import { useEffect, useState, type ReactNode } from "react";
+import { Keyboard, Modal, Platform, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/theme/ThemeProvider";
 
-type SheetProps = { visible: boolean; onClose: () => void; children: ReactNode; tall?: boolean };
+type SheetProps = {
+  visible: boolean;
+  onClose: () => void;
+  children: ReactNode;
+  tall?: boolean;
+  keyboardAware?: boolean;
+};
 
 // Bottom sheet over a dimmed backdrop; tapping the backdrop or the system back closes it.
-export function Sheet({ visible, onClose, children, tall }: SheetProps) {
+export function Sheet({ visible, onClose, children, tall, keyboardAware }: SheetProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+
+  useEffect(() => {
+    if (!keyboardAware || !visible) {
+      setKeyboardHeight(0);
+      return;
+    }
+    const showEvent = Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
+    const hideEvent = Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
+    const showSub = Keyboard.addListener(showEvent, (e) => {
+      setKeyboardHeight(e.endCoordinates?.height ?? 0);
+    });
+    const hideSub = Keyboard.addListener(hideEvent, () => {
+      setKeyboardHeight(0);
+    });
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, [keyboardAware, visible]);
+
+  const activeKeyboardOffset = keyboardAware ? keyboardHeight : 0;
+  const maxTallHeight = Math.max(260, windowHeight - activeKeyboardOffset - insets.top - 12);
+  const tallHeight = tall ? Math.min(windowHeight * 0.88, maxTallHeight) : undefined;
+
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <View style={styles.root}>
+      <View style={[styles.root, activeKeyboardOffset > 0 && { paddingBottom: activeKeyboardOffset }]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Dismiss"
@@ -23,7 +55,12 @@ export function Sheet({ visible, onClose, children, tall }: SheetProps) {
           style={[
             styles.sheet,
             tall && styles.tall,
-            { backgroundColor: colors.bg, borderColor: colors.line, paddingBottom: Math.max(insets.bottom, 20) },
+            tallHeight !== undefined && { height: tallHeight },
+            {
+              backgroundColor: colors.bg,
+              borderColor: colors.line,
+              paddingBottom: activeKeyboardOffset > 0 ? 12 : Math.max(insets.bottom, 20),
+            },
           ]}
         >
           <View style={[styles.grabber, { backgroundColor: colors.line }]} />

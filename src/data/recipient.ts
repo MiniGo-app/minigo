@@ -9,7 +9,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 export function parseRecipient(input: string): Recipient | null {
   const value = input.trim();
   if (!value) return null;
-  if (/^G[A-Z2-7]{55}$/.test(value.toUpperCase()) && isValidAccountId(value.toUpperCase())) {
+  if (/^[GC][A-Z2-7]{55}$/.test(value.toUpperCase()) && isValidAccountId(value.toUpperCase())) {
     return { kind: "address", value: value.toUpperCase() };
   }
   if (EMAIL.test(value)) return { kind: "email", value: value.toLowerCase() };

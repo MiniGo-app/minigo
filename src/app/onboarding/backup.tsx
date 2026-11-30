@@ -1,5 +1,5 @@
 import { Redirect, useRouter } from "expo-router";
-import { Cloud, KeyRound, ShieldCheck, type LucideIcon } from "lucide-react-native";
+import { KeyRound, ShieldCheck, Sparkles, type LucideIcon } from "lucide-react-native";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Button } from "@/components/Button";
@@ -8,37 +8,44 @@ import { StackScreen } from "@/components/StackScreen";
 import { Text } from "@/components/Text";
 import { useToast } from "@/components/Toast";
 import { useTheme } from "@/theme/ThemeProvider";
-import { sealBackup } from "@/wallet/backup";
-import { cloud, cloudProvider } from "@/wallet/cloud";
-import { CloudSignInError } from "@/wallet/googleAuth";
 import { useOnboarding } from "@/wallet/onboarding";
 
-export default function BackupIntroScreen() {
+export default function PasskeySetupScreen() {
   const { colors } = useTheme();
   const router = useRouter();
   const toast = useToast();
-  const { draft, update } = useOnboarding();
+  const { draft, createPasskeyWallet } = useOnboarding();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   if (!draft) return <Redirect href="/onboarding" />;
 
   const points: { icon: LucideIcon; title: string; body: string }[] = [
-    { icon: KeyRound, title: "Your recovery phrase", body: "12 words that are the only key to this wallet. We made them on this phone." },
-    { icon: ShieldCheck, title: "Nothing to remember", body: "Encrypted by MiniGo and protected by your Google account. Sign in on a new phone and your wallet is back." },
-    { icon: Cloud, title: `Kept in your ${cloudProvider.name}`, body: `Stored in a private app folder, so a new phone can restore everything.` },
+    {
+      icon: KeyRound,
+      title: "Stellar Passkey Smart Account",
+      body: "Creates a C... Soroban smart account secured by your device passkey — no 12-word phrase to write down.",
+    },
+    {
+      icon: ShieldCheck,
+      title: "Synced by your device",
+      body: "Your passkey syncs with your device keychain (Google Password Manager or iCloud Keychain) so you can sign in on a new phone.",
+    },
+    {
+      icon: Sparkles,
+      title: "Gas-free setup",
+      body: "MiniGo sponsors your Stellar Testnet smart account deployment automatically.",
+    },
   ];
 
-  const backUp = async () => {
+  const createPasskey = async () => {
     setSaving(true);
     setError(null);
     try {
-      const file = await sealBackup(draft.phrase, draft.address);
-      await cloud.save(file);
-      update({ backup: { method: cloudProvider.id, at: file.createdAt, live: cloud.live } });
-      toast(`Backed up to ${cloudProvider.name}`);
+      await createPasskeyWallet();
+      toast("Passkey smart account created");
       router.push("/onboarding/details");
     } catch (caught) {
-      setError(caught instanceof CloudSignInError ? caught.message : `Couldn't reach ${cloudProvider.name}. Check your connection and try again.`);
+      setError(caught instanceof Error ? caught.message : "Couldn't create passkey. Please try again.");
     } finally {
       setSaving(false);
     }
@@ -47,10 +54,12 @@ export default function BackupIntroScreen() {
   return (
     <StackScreen
       footer={
-        <>
-          <Button label={saving ? `Saving to ${cloudProvider.name}…` : `Back up to ${cloudProvider.name}`} icon={Cloud} onPress={backUp} loading={saving} />
-          <Button label="Write it down instead" variant="ghost" onPress={() => router.push("/onboarding/phrase")} />
-        </>
+        <Button
+          label={saving ? "Creating Passkey & Account…" : "Create Passkey"}
+          icon={KeyRound}
+          onPress={createPasskey}
+          loading={saving}
+        />
       }
     >
       <View style={styles.body}>
@@ -58,10 +67,10 @@ export default function BackupIntroScreen() {
           Step 1 of 3
         </Text>
         <Text weight="semibold" size={28} tracking={-0.03} style={styles.title} accessibilityRole="header">
-          Back up your wallet first
+          Create your Passkey
         </Text>
         <Text size={15} color={colors.muted} style={styles.lead}>
-          If you lose this phone, your backup is how you get your money back. It takes a minute.
+          Your Stellar smart account is protected by your device passkey instead of a seed phrase or cloud file.
         </Text>
 
         <View style={[styles.card, { backgroundColor: colors.panel, borderColor: colors.panelBorder }]}>
@@ -81,7 +90,7 @@ export default function BackupIntroScreen() {
         </View>
         {error && (
           <View style={styles.error}>
-            <Notice icon={Cloud} tone="warning">
+            <Notice icon={KeyRound} tone="warning">
               {error}
             </Notice>
           </View>

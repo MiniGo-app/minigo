@@ -16,13 +16,22 @@ import type { Transaction } from "@/data/transactions";
 import { fetchHistory, labelAppPayments, type AppNote } from "@/stellar/history";
 import { NETWORK } from "@/stellar/network";
 import type { CloudProviderId } from "@/wallet/cloud";
+import { fromBase64Url } from "@/wallet/passkey";
 import { checkPin, hashPin } from "@/wallet/pin";
 import { phraseStore } from "@/wallet/phraseStore";
 import { KeyAccessError, type Tier } from "@/wallet/phraseStoreCore";
+import {
+  fundContractWithTestnetFaucet,
+  isContractAddress,
+  loadSorobanBalances,
+  sendFromPasskeyWallet,
+} from "@/wallet/sorobanAccount";
 import { deriveAccount, isValidPhrase, normalizePhrase } from "@/wallet/stellar";
 import { vault } from "@/wallet/vault";
 
 export type Profile = { name: string; email: string; phone: string };
+
+export type PasskeyInfo = { keyIdBase64Url: string; publicKeyBase64: string };
 
 export type BackupInfo = { method: CloudProviderId; at: string; live: boolean } | { method: "manual"; at: string };
 
@@ -38,6 +47,7 @@ export type ConnectedApp = { id: string; name: string; origin?: string; connecte
 
 type WalletData = {
   address: string;
+  passkey?: PasskeyInfo | null;
   profile: Profile;
   backup: BackupInfo | null;
   settings: Settings;
@@ -57,7 +67,14 @@ export type Chain = {
 
 export type WalletStatus = "loading" | "onboarding" | "locked" | "unlocked";
 
-export type NewWallet = { phrase: string; address: string; profile: Profile; pin: string; backup: BackupInfo | null };
+export type NewWallet = {
+  phrase?: string;
+  passkey?: PasskeyInfo | null;
+  address: string;
+  profile: Profile;
+  pin: string;
+  backup: BackupInfo | null;
+};
 
 export type SendParams = { to: string; asset: Asset; amount: string; memo?: string; app?: AppNote };
 
@@ -215,15 +232,19 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     const current = dataRef.current;
     if (!current) return;
     try {
-      const account = await loadAccount(NETWORK, current.address);
+      const isContract = isContractAddress(current.address);
+      const account = isContract
+        ? await loadSorobanBalances(current.address)
+        : await loadAccount(NETWORK, current.address);
       const previous = chainRef.current;
       const unchanged =
         !force &&
+        !isContract &&
         previous.status === "ready" &&
         previous.account?.exists === account.exists &&
         (!account.exists || (previous.account?.exists && previous.account.lastModifiedLedger === account.lastModifiedLedger && previous.account.baseReserve === account.baseReserve));
       if (unchanged) return;
-      const history = await fetchHistory(current.address);
+      const history = isContract ? [] : await fetchHistory(current.address);
       setChain({ status: "ready", account, history, updatedAt: Date.now() });
     } catch (error) {
       setChain((prev) => ({ ...prev, status: prev.account ? "ready" : "error", error: message(error) }));
@@ -284,8 +305,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     return result.success;
   }, [biometricsAvailable, data?.settings.biometrics, duringPrompt]);
 
-  const createWallet = useCallback(async ({ phrase, address: newAddress, profile, pin, backup }: NewWallet) => {
-    setKeyProtection(await phraseStore.store(phrase));
+  const createWallet = useCallback(async ({ phrase, passkey, address: newAddress, profile, pin, backup }: NewWallet) => {
+    if (phrase) {
+      setKeyProtection(await phraseStore.store(phrase));
+    } else {
+      await phraseStore.clear();
+      setKeyProtection("device");
+    }
     setNeedsKeyRecovery(false);
     await vault.set(PIN_KEY, await hashPin(pin));
     await AsyncStorage.removeItem(ATTEMPTS_KEY);
@@ -294,6 +320,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     setChain({ status: "loading", account: null, history: [] });
     setData({
       address: newAddress,
+      passkey: passkey ?? null,
       profile,
       backup,
       settings: defaultSettings,
@@ -401,14 +428,19 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const fundTestnet = useCallback(async () => {
     const current = dataRef.current;
     if (!current) return;
-    await fundWithFriendbot(NETWORK, current.address);
-    await refresh();
+    if (isContractAddress(current.address)) {
+      await fundContractWithTestnetFaucet(current.address);
+    } else {
+      await fundWithFriendbot(NETWORK, current.address);
+    }
+    await refresh(true);
   }, [refresh]);
 
   const changeTrust = useCallback(
     async (asset: Asset, remove = false) => {
       const current = dataRef.current;
       if (!current) throw new Error("No wallet");
+      if (isContractAddress(current.address)) return "sac-ready";
       const tx = await buildChangeTrust(NETWORK, current.address, asset, remove);
       tx.sign(await getKeypair());
       const { hash } = await submitTransaction(NETWORK, tx);
@@ -422,6 +454,20 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     async ({ to, asset, amount, memo, app }: SendParams) => {
       const current = dataRef.current;
       if (!current) throw new Error("No wallet");
+      if (isContractAddress(current.address)) {
+        if (!current.passkey?.keyIdBase64Url) throw new Error("Passkey credential missing.");
+        const { hash } = await sendFromPasskeyWallet({
+          contractId: current.address,
+          keyIdBytes: fromBase64Url(current.passkey.keyIdBase64Url),
+          keyIdBase64Url: current.passkey.keyIdBase64Url,
+          to,
+          asset,
+          amount,
+        });
+        if (app) noteAppPayment(hash, app);
+        await refresh(true);
+        return { hash };
+      }
       const plan = await buildPayment(NETWORK, { source: current.address, to, asset, amount, memo });
       plan.tx.sign(await getKeypair());
       const { hash } = await submitTransaction(NETWORK, plan.tx);

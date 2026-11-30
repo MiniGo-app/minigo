@@ -117,6 +117,19 @@ export const miniApps: MiniApp[] = [
     url: "https://stellar.lcrd.fi/test-escrow.html",
     tags: ["escrow", "swap", "lending", "credit", "collateral", "finance", "defi", "borrow", "loan"],
   },
+  {
+    id: "blend",
+    name: "Blend",
+    shortName: "Blend",
+    detail: "Lend, borrow & backstop pools on Stellar",
+    category: "Finance",
+    developer: "Blend Capital",
+    icon: Landmark,
+    logo: require("../../assets/partners/blend.png"),
+    url: "https://testnet.blend.capital",
+    desktopMode: true,
+    tags: ["blend", "lend", "borrow", "lending", "pool", "backstop", "yield", "defi", "finance", "blnd"],
+  },
 ];
 
 export const featuredAppId = "star-mines";

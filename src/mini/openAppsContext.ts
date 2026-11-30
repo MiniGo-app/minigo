@@ -1,6 +1,8 @@
 import { createContext, useContext } from "react";
 import type { HostedApp } from "./types";
 
+export type MiniAppActionRunner = (action: string, params?: Record<string, unknown>) => void;
+
 // Separate from OpenApps.tsx so the host can use it without importing the provider that renders it.
 export type OpenAppsValue = {
   apps: HostedApp[];
@@ -12,6 +14,8 @@ export type OpenAppsValue = {
   close: (id: string) => void;
   openSwitcher: () => void;
   setWaiting: (id: string, count: number) => void;
+  registerActionRunner: (id: string, runner: MiniAppActionRunner | null) => void;
+  dispatchToActiveApp: (action: string, params?: Record<string, unknown>) => boolean;
 };
 
 export const OpenAppsContext = createContext<OpenAppsValue | null>(null);

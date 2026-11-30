@@ -1,5 +1,5 @@
 import { getRandomBytes } from "expo-crypto";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Linking, StyleSheet } from "react-native";
 import { WebView, type WebViewMessageEvent, type WebViewProps } from "react-native-webview";
 import { gateBridgeMessage, nonceScript } from "@minigo/wallet-sdk/bridge-gate.ts";
@@ -25,11 +25,52 @@ const noMediaCapture =
   "if(window.MediaDevices&&MediaDevices.prototype){try{Object.defineProperty(MediaDevices.prototype,'getUserMedia',{value:no,configurable:false});Object.defineProperty(MediaDevices.prototype,'getDisplayMedia',{value:no,configurable:false})}catch(e){}}" +
   "try{Object.defineProperty(Navigator.prototype,'getUserMedia',{value:undefined,configurable:false});Object.defineProperty(Navigator.prototype,'webkitGetUserMedia',{value:undefined,configurable:false})}catch(e){}})();";
 
-export function MiniAppFrame({ app, backgroundColor, onRequest }: MiniAppFrameProps) {
+function actionScript(action: string, params?: Record<string, unknown>) {
+  const payload = JSON.stringify({ action, params: params ?? {} });
+  return `(function(){
+    var d=${payload};
+    window.dispatchEvent(new CustomEvent('minigo:ai-action',{detail:d}));
+    if(d.action==='click_button'&&d.params&&d.params.text){
+      var needle=String(d.params.text).toLowerCase();
+      var els=document.querySelectorAll('button,[role="button"],a');
+      for(var i=0;i<els.length;i++){
+        var t=(els[i].innerText||els[i].textContent||'').trim().toLowerCase();
+        if(t.includes(needle)){els[i].click();break;}
+      }
+    }else if(d.action==='fill_input'&&d.params&&d.params.label!==undefined){
+      var l=String(d.params.label).toLowerCase();
+      var v=String(d.params.value??'');
+      var inputs=document.querySelectorAll('input,textarea');
+      for(var j=0;j<inputs.length;j++){
+        var el=inputs[j];
+        var hint=((el.placeholder||'')+' '+(el.name||'')+' '+(el.getAttribute('aria-label')||'')).toLowerCase();
+        if(hint.includes(l)){
+          var setter=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value')?.set;
+          if(setter)setter.call(el,v);else el.value=v;
+          el.dispatchEvent(new Event('input',{bubbles:true}));
+          el.dispatchEvent(new Event('change',{bubbles:true}));
+          break;
+        }
+      }
+    }
+  })();true;`;
+}
+
+export function MiniAppFrame({ app, backgroundColor, onRequest, actionRef }: MiniAppFrameProps) {
   const webView = useRef<WebView>(null);
   const desktopMode = app.catalog?.desktopMode === true;
   const [nonce] = useState(newNonce);
   const [injected] = useState(() => noMediaCapture + (desktopMode ? noTouchPoints : "") + nonceScript(nonce) + inpageProvider);
+
+  useEffect(() => {
+    if (!actionRef) return;
+    actionRef.current = (action, params) => {
+      webView.current?.injectJavaScript(actionScript(action, params));
+    };
+    return () => {
+      actionRef.current = null;
+    };
+  }, [actionRef]);
 
   const handleMessage = (event: WebViewMessageEvent) => {
     const verdict = gateBridgeMessage(event.nativeEvent.data, originOf(event.nativeEvent.url), { nonce, appOrigin: app.origin });

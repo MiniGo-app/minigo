@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { LayoutGrid, X } from "lucide-react-native";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Animated, BackHandler, Easing, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { HostedAppIcon } from "@/components/HostedAppIcon";
 import { ListCard } from "@/components/ListCard";
@@ -11,7 +11,7 @@ import { getMiniApp } from "@/data/miniApps";
 import { useTheme } from "@/theme/ThemeProvider";
 import { catalogHostedApp, webHostedApp } from "./hosted";
 import { MiniAppHost } from "./MiniAppHost";
-import { OpenAppsContext, useOpenApps, type OpenAppsValue } from "./openAppsContext";
+import { OpenAppsContext, useOpenApps, type MiniAppActionRunner, type OpenAppsValue } from "./openAppsContext";
 import * as core from "./openAppsCore";
 import type { HostedApp } from "./types";
 
@@ -72,6 +72,21 @@ export function OpenAppsProvider({ children }: { children: ReactNode }) {
     [hideThen, state.activeId],
   );
   const setWaiting = useCallback((id: string, count: number) => setWaitingMap((current) => ({ ...current, [id]: count })), []);
+  const runners = useRef<Record<string, MiniAppActionRunner>>({});
+  const registerActionRunner = useCallback((id: string, runner: MiniAppActionRunner | null) => {
+    if (runner) runners.current[id] = runner;
+    else delete runners.current[id];
+  }, []);
+  const dispatchToActiveApp = useCallback(
+    (action: string, params?: Record<string, unknown>) => {
+      if (!state.activeId) return false;
+      const runner = runners.current[state.activeId];
+      if (!runner) return false;
+      runner(action, params);
+      return true;
+    },
+    [state.activeId],
+  );
 
   // Android back minimizes the app on screen.
   const active = state.activeId !== null;
@@ -85,8 +100,20 @@ export function OpenAppsProvider({ children }: { children: ReactNode }) {
   }, [active, minimize]);
 
   const value = useMemo<OpenAppsValue>(
-    () => ({ apps: state.apps, activeId: state.activeId, waiting, launch, switchTo, minimize, close, openSwitcher: () => setSwitcherOpen(true), setWaiting }),
-    [state, waiting, launch, switchTo, minimize, close, setWaiting],
+    () => ({
+      apps: state.apps,
+      activeId: state.activeId,
+      waiting,
+      launch,
+      switchTo,
+      minimize,
+      close,
+      openSwitcher: () => setSwitcherOpen(true),
+      setWaiting,
+      registerActionRunner,
+      dispatchToActiveApp,
+    }),
+    [state, waiting, launch, switchTo, minimize, close, setWaiting, registerActionRunner, dispatchToActiveApp],
   );
 
   const translateY = slide.interpolate({ inputRange: [0, 1], outputRange: [0, height] });

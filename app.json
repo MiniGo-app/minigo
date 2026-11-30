@@ -62,6 +62,13 @@
         {
           "faceIDPermission": "MiniGo uses Face ID to unlock your wallet and approve payments."
         }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "MiniGo uses the microphone for voice commands.",
+          "speechRecognitionPermission": "MiniGo uses speech recognition to understand voice commands."
+        }
       ]
     ],
     "scheme": "minigo",

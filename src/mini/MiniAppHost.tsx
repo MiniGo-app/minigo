@@ -19,7 +19,7 @@ import { useTheme } from "@/theme/ThemeProvider";
 import { KeyAccessError } from "@/wallet/phraseStoreCore";
 import { useWallet, useWalletData } from "@/wallet/WalletProvider";
 import { MiniAppFrame } from "./MiniAppFrame";
-import { useOpenApps } from "./openAppsContext";
+import { useOpenApps, type MiniAppActionRunner } from "./openAppsContext";
 import type { HostedApp } from "./types";
 
 const SPLASH_MS = 1200;
@@ -42,7 +42,8 @@ export function MiniAppHost({ app, active }: { app: HostedApp; active: boolean }
   const { colors } = useTheme();
   const toast = useToast();
   const insets = useSafeAreaInsets();
-  const { close, minimize, openSwitcher, setWaiting } = useOpenApps();
+  const { close, minimize, openSwitcher, setWaiting, registerActionRunner } = useOpenApps();
+  const actionRef = useRef<MiniAppActionRunner | null>(null);
   const { connectApp, disconnectApp, getKeypair, noteAppPayment, refresh } = useWallet();
   const { address, connectedApps } = useWalletData();
   const connected = connectedApps.some((item) => item.id === app.id);
@@ -63,6 +64,11 @@ export function MiniAppHost({ app, active }: { app: HostedApp; active: boolean }
   useEffect(() => {
     activeRef.current = active;
   }, [active]);
+
+  useEffect(() => {
+    registerActionRunner(app.id, (action, params) => actionRef.current?.(action, params));
+    return () => registerActionRunner(app.id, null);
+  }, [app.id, registerActionRunner]);
 
   useEffect(() => {
     const timer = setTimeout(() => setLoading(false), SPLASH_MS);
@@ -175,6 +181,7 @@ export function MiniAppHost({ app, active }: { app: HostedApp; active: boolean }
           app={app}
           backgroundColor={app.catalog?.id === "healthconnect" ? colors.partner.bg : colors.frame}
           onRequest={onRequest}
+          actionRef={actionRef}
         />
         {loading && <Splash app={app} />}
         {working > 0 && !approval && (

@@ -1,4 +1,4 @@
-import { TransactionBuilder, rpc } from "@stellar/stellar-sdk";
+import { Operation, TransactionBuilder, rpc, xdr } from "@stellar/stellar-sdk";
 import { jsonResponse, optionsResponse } from "@/lib/http";
 import { NETWORK_PASSPHRASE, getSponsor, rpcServer } from "@/lib/stellar";
 
@@ -26,8 +26,17 @@ export async function POST(request: Request) {
       fee: "100000",
       networkPassphrase: NETWORK_PASSPHRASE,
     });
-    for (const op of incoming.operations) {
-      builder.addOperation(op as unknown as Parameters<typeof builder.addOperation>[0]);
+    const rawOps = (incoming as unknown as { tx?: { operations?: xdr.Operation[] } }).tx?.operations;
+    if (rawOps?.length) {
+      for (const op of rawOps) {
+        builder.addOperation(op);
+      }
+    } else {
+      for (const op of incoming.operations) {
+        if (op.type === "invokeHostFunction") {
+          builder.addOperation(Operation.invokeHostFunction({ func: op.func, auth: op.auth }));
+        }
+      }
     }
     const tx = builder.setTimeout(30).build();
     const sim = await rpcServer.simulateTransaction(tx);

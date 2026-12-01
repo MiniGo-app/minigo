@@ -1,6 +1,6 @@
 import { parseLocalIntent, type AssistantToolCall, type MiniAppCatalogItem } from "./tools";
 
-const BACKEND_URL = (process.env.EXPO_PUBLIC_BACKEND_URL || "").replace(/\/+$/, "");
+const BACKEND_URL = (process.env.EXPO_PUBLIC_BACKEND_URL || "https://api.minigo.app").replace(/\/+$/, "");
 export const ASSISTANT_URL = process.env.EXPO_PUBLIC_ASSISTANT_URL || (BACKEND_URL ? `${BACKEND_URL}/assistant` : "");
 
 export type ChatTurn = {

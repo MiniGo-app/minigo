@@ -22,7 +22,7 @@ import { NETWORK } from "@/stellar/network";
 import { MINIGO_FACTORY_ID, signChallengeWithPasskey } from "@/wallet/passkey";
 
 const SPONSOR_KEY = "minigo-testnet-sponsor";
-const BACKEND_URL = (process.env.EXPO_PUBLIC_BACKEND_URL || "").replace(/\/+$/, "");
+const BACKEND_URL = (process.env.EXPO_PUBLIC_BACKEND_URL || "https://api.minigo.app").replace(/\/+$/, "");
 const STROOPS = 10_000_000n;
 const DUMMY_SOURCE_ID = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
 

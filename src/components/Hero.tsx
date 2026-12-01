@@ -17,8 +17,8 @@ export function Hero({ onOpenTry, onOpenHow }: HeroProps) {
         </span>
       </h1>
       <p className="lead rise" style={{ "--d": ".6s" } as CSSProperties}>
-        Every Stellar app, one passkey away. Pay, lend, split bills, and play inside a single wallet — or just speak
-        what you want done, no tab-switching or seed phrases needed.
+        Every Stellar app, one passkey away. Pay, lend, split bills, and play inside a single wallet, or just speak
+        what you want done with no tab-switching or seed phrases.
       </p>
       <div className="actions rise" style={{ "--d": ".75s" } as CSSProperties}>
         <button className="btn btn-solid" type="button" onClick={onOpenTry}>

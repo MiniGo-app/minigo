@@ -1,0 +1,16 @@
+[package]
+name = "minigo-smart-wallet"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+p256 = { version = "0.13", features = ["ecdsa"] }
+sha2 = "0.10"

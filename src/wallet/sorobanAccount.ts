@@ -327,14 +327,25 @@ export async function sendFromPasskeyWallet(params: {
 
   const signedAuth: xdr.SorobanAuthorizationEntry[] = [];
   for (const entry of authEntries) {
-    if (entry.credentials.type === "sorobanCredentialsAddress") {
-      const addrCreds = entry.credentials.address;
+    const creds = entry.credentials as unknown as {
+      type?: string;
+      address?: xdr.SorobanAddressCredentials;
+      addressV2?: xdr.SorobanAddressCredentials;
+    };
+    const addrCreds =
+      creds.type === "sorobanCredentialsAddress"
+        ? creds.address
+        : creds.type === "sorobanCredentialsAddressV2"
+          ? creds.addressV2
+          : undefined;
+    if (addrCreds) {
       const entryAddr = Address.fromScAddress(addrCreds.address).toString();
       if (entryAddr === params.contractId) {
+        const nonceVal = xdr.Int64.fromString(addrCreds.nonce.toString());
         const preimage = xdr.HashIdPreimage.envelopeTypeSorobanAuthorization(
           new xdr.HashIdPreimageSorobanAuthorization({
             networkId: stellarHash(Buffer.from(NETWORK.networkPassphrase, "utf8")),
-            nonce: addrCreds.nonce,
+            nonce: nonceVal,
             signatureExpirationLedger: validUntil,
             invocation: entry.rootInvocation,
           }),
@@ -352,7 +363,7 @@ export async function sendFromPasskeyWallet(params: {
             credentials: xdr.SorobanCredentials.sorobanCredentialsAddress(
               new xdr.SorobanAddressCredentials({
                 address: addrCreds.address,
-                nonce: addrCreds.nonce,
+                nonce: nonceVal,
                 signatureExpirationLedger: validUntil,
                 signature: sigVal,
               }),

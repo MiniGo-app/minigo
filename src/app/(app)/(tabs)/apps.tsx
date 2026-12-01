@@ -9,12 +9,11 @@ import { PageTitle, Screen, SectionHeader } from "@/components/Screen";
 import { SearchField } from "@/components/SearchField";
 import { Text } from "@/components/Text";
 import { useToast } from "@/components/Toast";
+import { useRecentMiniApps } from "@/data/appUsage";
 import {
   featuredAppId,
   getMiniApp,
-  getMiniApps,
   miniApps,
-  recentAppIds,
   type MiniAppCategory,
 } from "@/data/miniApps";
 import { HostedAppIcon } from "@/components/HostedAppIcon";
@@ -45,7 +44,7 @@ export default function AppsScreen() {
   const [rewardClaimed, setRewardClaimed] = useState(false);
 
   const featured = getMiniApp(featuredAppId);
-  const recent = getMiniApps(recentAppIds);
+  const recent = useRecentMiniApps(4);
   const needle = query.trim().toLowerCase();
   const tokens = useMemo(() => (needle ? needle.split(/\s+/).filter(Boolean) : []), [needle]);
   const browsing = filter === "All" && !needle;

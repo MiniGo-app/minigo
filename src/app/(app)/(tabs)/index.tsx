@@ -11,7 +11,7 @@ import { Text } from "@/components/Text";
 import { useToast } from "@/components/Toast";
 import { TxRow } from "@/components/TxRow";
 import { Button } from "@/components/Button";
-import { getMiniApps, recentAppIds } from "@/data/miniApps";
+import { useMostUsedMiniApps } from "@/data/appUsage";
 import { useLaunchMiniApp } from "@/mini/OpenApps";
 import { notificationsFrom } from "@/data/notifications";
 import { initials } from "@/data/profile";
@@ -33,7 +33,7 @@ export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [funding, setFunding] = useState(false);
   const price = useXlmPrice();
-  const shortcuts = getMiniApps(recentAppIds);
+  const shortcuts = useMostUsedMiniApps(4);
   const assets = walletAssets(chain.account);
   const unfunded = chain.account?.exists === false;
   const total = assets.reduce((sum, asset) => sum + (usdValue(asset, price) ?? 0), 0);

@@ -1,4 +1,5 @@
 import {
+  ArrowLeftRight,
   Coins,
   Gamepad2,
   Landmark,
@@ -130,10 +131,23 @@ export const miniApps: MiniApp[] = [
     desktopMode: true,
     tags: ["blend", "lend", "borrow", "lending", "pool", "backstop", "yield", "defi", "finance", "blnd"],
   },
+  {
+    id: "aquarius",
+    name: "Aquarius",
+    shortName: "Aqua",
+    detail: "Swap XLM, AQUA & Stellar assets on AMM pools",
+    category: "Finance",
+    developer: "Aquarius",
+    icon: ArrowLeftRight,
+    logo: require("../../assets/partners/aquarius.png"),
+    url: "https://testnet.aqua.network/swap/native/AQUA:GAHPYWLK6YRN7CVYZOO4H3VDRZ7PVF5UJGLZCSPAEIKJE2XSWF5LAGER/",
+    desktopMode: true,
+    tags: ["aqua", "aquarius", "swap", "dex", "amm", "trade", "exchange", "xlm", "liquidity", "defi", "finance"],
+  },
 ];
 
-export const featuredAppId = "star-mines";
-export const recentAppIds = ["star-mines", "lucky-wheel", "tab-split", "chain-duel"];
+export const featuredAppId = "blend";
+export const recentAppIds = ["blend", "aquarius", "lcrd-escrow", "chain-duel"];
 
 export function getMiniApp(id: string | undefined) {
   return miniApps.find((app) => app.id === id);

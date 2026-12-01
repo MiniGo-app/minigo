@@ -7,6 +7,7 @@ import { ListCard } from "@/components/ListCard";
 import { Row } from "@/components/Row";
 import { Sheet } from "@/components/Sheet";
 import { Text } from "@/components/Text";
+import { recordAppLaunch } from "@/data/appUsage";
 import { getMiniApp } from "@/data/miniApps";
 import { useTheme } from "@/theme/ThemeProvider";
 import { catalogHostedApp, webHostedApp } from "./hosted";
@@ -149,7 +150,10 @@ export function useLaunchMiniApp() {
     () => ({
       openCatalog: (id: string) => {
         const app = getMiniApp(id);
-        if (app) launch(catalogHostedApp(app, colors));
+        if (app) {
+          recordAppLaunch(app.id);
+          launch(catalogHostedApp(app, colors));
+        }
         return !!app;
       },
       openUrl: (url: string, name?: string) => {

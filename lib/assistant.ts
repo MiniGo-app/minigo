@@ -2,10 +2,13 @@ const GEMINI_API_KEY = process.env.GEMINI_API_KEY || "";
 const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-flash-lite-latest";
 const FALLBACK_MODELS = ["gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3.8-flash"];
 
+const GROQ_API_KEY = process.env.GROQ_API_KEY || "";
+const GROQ_MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
+
 const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY || "";
 const OPENROUTER_MODEL = process.env.OPENROUTER_MODEL || "openrouter/free";
 
-export const isAssistantConfigured = () => Boolean(GEMINI_API_KEY || OPENROUTER_API_KEY);
+export const isAssistantConfigured = () => Boolean(GEMINI_API_KEY || GROQ_API_KEY || OPENROUTER_API_KEY);
 
 const TOOL_DECLARATIONS = [
   {
@@ -123,35 +126,43 @@ async function callGemini(systemPrompt: string, history: HistoryTurn[], message:
         return { ok: false as const, error: data?.error?.message || "Gemini error" };
       }
     } catch {
-      // Try next fallback model or OpenRouter.
+      // Try next fallback model or backup provider.
     }
   }
   return { ok: false as const, error: "Gemini unavailable" };
 }
 
-async function callOpenRouter(systemPrompt: string, history: HistoryTurn[], message: string) {
-  if (!OPENROUTER_API_KEY) return null;
+async function callOpenAICompat(opts: {
+  name: string;
+  url: string;
+  apiKey: string;
+  model: string;
+  extraHeaders?: Record<string, string>;
+  systemPrompt: string;
+  history: HistoryTurn[];
+  message: string;
+}) {
+  if (!opts.apiKey) return null;
 
   const messages = [
-    { role: "system", content: systemPrompt },
-    ...history.map((turn) => ({
+    { role: "system", content: opts.systemPrompt },
+    ...opts.history.map((turn) => ({
       role: turn.role === "assistant" ? "assistant" : "user",
       content: String(turn.text || ""),
     })),
-    { role: "user", content: message },
+    { role: "user", content: opts.message },
   ];
 
   try {
-    const apiRes = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    const apiRes = await fetch(opts.url, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${OPENROUTER_API_KEY}`,
-        "HTTP-Referer": "https://minigo.app",
-        "X-Title": "MiniGo",
+        Authorization: `Bearer ${opts.apiKey}`,
+        ...opts.extraHeaders,
       },
       body: JSON.stringify({
-        model: OPENROUTER_MODEL,
+        model: opts.model,
         messages,
         tools: TOOL_DECLARATIONS.map((fn) => ({ type: "function", function: fn })),
       }),
@@ -166,7 +177,7 @@ async function callOpenRouter(systemPrompt: string, history: HistoryTurn[], mess
       }[];
     };
     if (!apiRes.ok) {
-      return { ok: false as const, error: data?.error?.message || "OpenRouter error" };
+      return { ok: false as const, error: data?.error?.message || `${opts.name} error` };
     }
     const msg = data?.choices?.[0]?.message;
     const toolCalls: ToolCall[] = [];
@@ -186,7 +197,7 @@ async function callOpenRouter(systemPrompt: string, history: HistoryTurn[], mess
     const reply = (msg?.content || "").trim() || (toolCalls.length > 0 ? "On it." : "How can I help?");
     return { ok: true as const, reply, toolCalls };
   } catch {
-    return { ok: false as const, error: "Failed to reach OpenRouter API" };
+    return { ok: false as const, error: `Failed to reach ${opts.name} API` };
   }
 }
 
@@ -197,7 +208,7 @@ export async function runAssistant(body: {
   history?: unknown;
 }): Promise<{ status: number; data: Record<string, unknown> }> {
   if (!isAssistantConfigured()) {
-    return { status: 500, data: { error: "Neither GEMINI_API_KEY nor OPENROUTER_API_KEY is configured" } };
+    return { status: 500, data: { error: "No assistant API key configured (GEMINI_API_KEY, GROQ_API_KEY, or OPENROUTER_API_KEY)" } };
   }
 
   const message = typeof body.message === "string" ? body.message.trim() : "";
@@ -220,13 +231,35 @@ export async function runAssistant(body: {
     return { status: 200, data: { reply: geminiResult.reply, toolCalls: geminiResult.toolCalls } };
   }
 
-  const openRouterResult = await callOpenRouter(systemPrompt, history, message);
+  const groqResult = await callOpenAICompat({
+    name: "Groq",
+    url: "https://api.groq.com/openai/v1/chat/completions",
+    apiKey: GROQ_API_KEY,
+    model: GROQ_MODEL,
+    systemPrompt,
+    history,
+    message,
+  });
+  if (groqResult?.ok) {
+    return { status: 200, data: { reply: groqResult.reply, toolCalls: groqResult.toolCalls } };
+  }
+
+  const openRouterResult = await callOpenAICompat({
+    name: "OpenRouter",
+    url: "https://openrouter.ai/api/v1/chat/completions",
+    apiKey: OPENROUTER_API_KEY,
+    model: OPENROUTER_MODEL,
+    extraHeaders: { "HTTP-Referer": "https://minigo.app", "X-Title": "MiniGo" },
+    systemPrompt,
+    history,
+    message,
+  });
   if (openRouterResult?.ok) {
     return { status: 200, data: { reply: openRouterResult.reply, toolCalls: openRouterResult.toolCalls } };
   }
 
   return {
     status: 502,
-    data: { error: openRouterResult?.error || geminiResult?.error || "Upstream model error" },
+    data: { error: openRouterResult?.error || groqResult?.error || geminiResult?.error || "Upstream model error" },
   };
 }

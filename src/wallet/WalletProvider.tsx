@@ -96,7 +96,11 @@ const defaultSettings: Settings = {
 
 type Attempts = { count: number; until: number };
 
-const message = (error: unknown) => (isWalletError(error) ? error.message : "Couldn't reach Stellar. Check your connection and try again.");
+const message = (error: unknown) => {
+  if (isWalletError(error)) return error.message;
+  if (error instanceof Error && error.message) return error.message;
+  return "Couldn't reach Stellar. Check your connection and try again.";
+};
 
 type WalletValue = {
   status: WalletStatus;

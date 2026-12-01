@@ -1,7 +1,8 @@
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from "expo-speech-recognition";
-import { ArrowUp, Check, Mic, MicOff, Sparkles, X } from "lucide-react-native";
+import { ArrowUp, Check, Mic, MicOff, X } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Keyboard, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { AssistantIcon } from "@/components/AssistantIcon";
 import { Sheet } from "@/components/Sheet";
 import { Text } from "@/components/Text";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -76,7 +77,7 @@ function AssistantResponseCard({ msg }: { msg: AssistantMessage }) {
       <View style={styles.assistantMeta}>
         <View style={styles.assistantBrand}>
           <View style={[styles.miniSparkle, { backgroundColor: colors.soft }]}>
-            <Sparkles size={11} color={colors.ink} strokeWidth={2.2} />
+            <AssistantIcon size={12} color={colors.ink} strokeWidth={2.2} />
           </View>
           <Text size={12} weight="medium" color={colors.muted}>
             MiniGo
@@ -254,7 +255,7 @@ export function AssistantSheet({ visible, onClose, messages, busy, activeAppName
         <View style={[styles.header, { borderBottomColor: colors.hair }]}>
           <View style={styles.titleRow}>
             <View style={[styles.iconBadge, { backgroundColor: colors.soft, borderColor: colors.line }]}>
-              <Sparkles size={16} color={colors.ink} strokeWidth={2} />
+              <AssistantIcon size={17} color={colors.ink} strokeWidth={2.2} />
             </View>
             <View>
               <Text weight="semibold" size={16}>
@@ -289,7 +290,7 @@ export function AssistantSheet({ visible, onClose, messages, busy, activeAppName
           {messages.length === 0 ? (
             <View style={styles.empty}>
               <View style={[styles.emptyHeroBadge, { backgroundColor: colors.soft, borderColor: colors.line }]}>
-                <Sparkles size={20} color={colors.ink} strokeWidth={1.8} />
+                <AssistantIcon size={22} color={colors.ink} strokeWidth={2} />
               </View>
               <Text weight="semibold" size={18} style={styles.emptyTitle}>
                 How can I help?

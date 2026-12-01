@@ -1,8 +1,8 @@
 import { useRouter } from "expo-router";
-import { Sparkles } from "lucide-react-native";
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { Pressable, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { AssistantIcon } from "@/components/AssistantIcon";
 import { AssistantSheet, type AssistantMessage } from "@/components/AssistantSheet";
 import { TAB_BAR_SPACE } from "@/components/PillTabBar";
 import { getMiniApp, miniApps } from "@/data/miniApps";
@@ -175,7 +175,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
           pressed && styles.pressed,
         ]}
       >
-        <Sparkles size={20} color={colors.onPrimary} strokeWidth={2} />
+        <AssistantIcon size={20} color={colors.onPrimary} strokeWidth={2.2} />
       </Pressable>
       <AssistantSheet
         visible={visible}

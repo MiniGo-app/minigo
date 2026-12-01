@@ -32,6 +32,7 @@ import {
 } from "@/wallet/passkey";
 
 const SPONSOR_KEY = "minigo-testnet-sponsor";
+const BACKEND_URL = (process.env.EXPO_PUBLIC_BACKEND_URL || "").replace(/\/+$/, "");
 const STROOPS = 10_000_000n;
 
 let rpcClient: rpc.Server | null = null;
@@ -120,8 +121,6 @@ export async function ensurePasskeyContractDeployed(params: {
   }
 
   const server = getRpc();
-  const sponsor = await getTestnetSponsor();
-  const sponsorAccount = await server.getAccount(sponsor.publicKey());
   const deployer = getDefaultDeployerKeypair();
   const signer = buildSecp256r1Signer(params.keyIdBytes, params.publicKey);
   const challenge = buildGenesisBindingChallenge(params.contractId, signer, NETWORK.networkPassphrase);
@@ -137,18 +136,43 @@ export async function ensurePasskeyContractDeployed(params: {
     xdr.ScSpecTypeDef.scSpecTypeUdt(new xdr.ScSpecTypeUdt({ name: "Secp256r1Signature" })),
   );
 
+  const deployOp = Operation.createCustomContract({
+    address: Address.fromString(deployer.publicKey()),
+    wasmHash: Buffer.from(PASSKEY_WASM_HASH, "hex"),
+    salt: Buffer.from(sha256(params.keyIdBytes)),
+    constructorArgs: [signerScVal, proofScVal],
+  });
+
+  if (BACKEND_URL) {
+    const placeholder = new Account(deployer.publicKey(), "0");
+    const draftTx = new TransactionBuilder(placeholder, { fee: "100000", networkPassphrase: NETWORK.networkPassphrase })
+      .addOperation(deployOp)
+      .setTimeout(30)
+      .build();
+    const prep = await relayerPost<{ xdr: string; latestLedger: number }>("/relayer/prepare", { xdr: draftTx.toXDR() });
+    const preparedTx = TransactionBuilder.fromXDR(prep.xdr, NETWORK.networkPassphrase);
+    const validUntil = prep.latestLedger + 100;
+    const op = preparedTx.operations[0] as unknown as { auth?: xdr.SorobanAuthorizationEntry[] };
+    if (op?.auth?.length) {
+      op.auth = await Promise.all(
+        op.auth.map((entry) =>
+          entry.credentials.type === "sorobanCredentialsAddress"
+            ? authorizeEntry(entry, deployer, validUntil, NETWORK.networkPassphrase)
+            : Promise.resolve(entry),
+        ),
+      );
+    }
+    const res = await relayerPost<{ hash: string }>("/relayer/submit", { xdr: preparedTx.toXDR() });
+    return { deployed: true, hash: res.hash };
+  }
+
+  const sponsor = await getTestnetSponsor();
+  const sponsorAccount = await server.getAccount(sponsor.publicKey());
   const tx = new TransactionBuilder(sponsorAccount, {
     fee: "100000",
     networkPassphrase: NETWORK.networkPassphrase,
   })
-    .addOperation(
-      Operation.createCustomContract({
-        address: Address.fromString(deployer.publicKey()),
-        wasmHash: Buffer.from(PASSKEY_WASM_HASH, "hex"),
-        salt: Buffer.from(sha256(params.keyIdBytes)),
-        constructorArgs: [signerScVal, proofScVal],
-      }),
-    )
+    .addOperation(deployOp)
     .setTimeout(30)
     .build();
 
@@ -239,7 +263,22 @@ function toStroops(amount: string): bigint {
   return BigInt(whole || "0") * STROOPS + BigInt(padded);
 }
 
+async function relayerPost<T>(path: string, body: Record<string, unknown>): Promise<T> {
+  const res = await fetch(`${BACKEND_URL}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = (await res.json()) as T & { error?: string };
+  if (!res.ok) throw new Error(data.error || `Relayer error (${res.status})`);
+  return data;
+}
+
 export async function fundContractWithTestnetFaucet(contractId: string): Promise<string> {
+  if (BACKEND_URL) {
+    const res = await relayerPost<{ hash: string }>("/relayer/faucet", { address: contractId });
+    return res.hash;
+  }
   const server = getRpc();
   const sponsor = await getTestnetSponsor();
   const sponsorAccount = await server.getAccount(sponsor.publicKey());
@@ -274,35 +313,53 @@ export async function sendFromPasskeyWallet(params: {
   amount: string;
 }): Promise<{ hash: string }> {
   const server = getRpc();
-  const sponsor = await getTestnetSponsor();
-  const sponsorAccount = await server.getAccount(sponsor.publicKey());
   const sdkAsset = toSdkAsset(params.asset);
   const sac = new Contract(sdkAsset.contractId(NETWORK.networkPassphrase));
   const stroops = toStroops(params.amount);
+  const transferOp = sac.call(
+    "transfer",
+    Address.fromString(params.contractId).toScVal(),
+    Address.fromString(params.to).toScVal(),
+    nativeToScVal(stroops, { type: "i128" }),
+  );
 
-  const tx = new TransactionBuilder(sponsorAccount, {
-    fee: "100000",
-    networkPassphrase: NETWORK.networkPassphrase,
-  })
-    .addOperation(
-      sac.call(
-        "transfer",
-        Address.fromString(params.contractId).toScVal(),
-        Address.fromString(params.to).toScVal(),
-        nativeToScVal(stroops, { type: "i128" }),
-      ),
-    )
-    .setTimeout(30)
-    .build();
+  let builtTx: ReturnType<TransactionBuilder["build"]>;
+  let authEntries: xdr.SorobanAuthorizationEntry[] = [];
+  let validUntil = 0;
+  let localSponsor: Keypair | null = null;
 
-  const sim = await server.simulateTransaction(tx);
-  if (rpc.Api.isSimulationError(sim)) {
-    throw new Error(`Transfer simulation failed: ${sim.error}`);
+  if (BACKEND_URL) {
+    const placeholder = new Account(getDefaultDeployerKeypair().publicKey(), "0");
+    const draftTx = new TransactionBuilder(placeholder, { fee: "100000", networkPassphrase: NETWORK.networkPassphrase })
+      .addOperation(transferOp)
+      .setTimeout(30)
+      .build();
+    const prep = await relayerPost<{ xdr: string; latestLedger: number }>("/relayer/prepare", { xdr: draftTx.toXDR() });
+    builtTx = TransactionBuilder.fromXDR(prep.xdr, NETWORK.networkPassphrase) as ReturnType<TransactionBuilder["build"]>;
+    validUntil = prep.latestLedger + 100;
+    const op = builtTx.operations[0] as unknown as { auth?: xdr.SorobanAuthorizationEntry[] };
+    authEntries = op?.auth ?? [];
+  } else {
+    localSponsor = await getTestnetSponsor();
+    const sponsorAccount = await server.getAccount(localSponsor.publicKey());
+    const tx = new TransactionBuilder(sponsorAccount, {
+      fee: "100000",
+      networkPassphrase: NETWORK.networkPassphrase,
+    })
+      .addOperation(transferOp)
+      .setTimeout(30)
+      .build();
+
+    const sim = await server.simulateTransaction(tx);
+    if (rpc.Api.isSimulationError(sim)) {
+      throw new Error(`Transfer simulation failed: ${sim.error}`);
+    }
+    const { sequence } = await server.getLatestLedger();
+    validUntil = sequence + 100;
+    authEntries = sim.result?.auth ?? [];
+    builtTx = rpc.assembleTransaction(tx, sim).build();
   }
 
-  const { sequence } = await server.getLatestLedger();
-  const validUntil = sequence + 100;
-  const authEntries = sim.result?.auth ?? [];
   const spec = getWalletContractSpec(params.contractId, NETWORK.networkPassphrase);
 
   const signedAuth: xdr.SorobanAuthorizationEntry[] = [];
@@ -351,16 +408,21 @@ export async function sendFromPasskeyWallet(params: {
     signedAuth.push(entry);
   }
 
-  const assembled = rpc.assembleTransaction(tx, sim).build();
-  const op = assembled.operations[0] as unknown as { auth?: xdr.SorobanAuthorizationEntry[] };
+  const op = builtTx.operations[0] as unknown as { auth?: xdr.SorobanAuthorizationEntry[] };
   if (op && signedAuth.length > 0) op.auth = signedAuth;
 
-  const resim = await server.simulateTransaction(assembled);
+  if (BACKEND_URL) {
+    const res = await relayerPost<{ hash: string }>("/relayer/submit", { xdr: builtTx.toXDR() });
+    return { hash: res.hash };
+  }
+
+  const resim = await server.simulateTransaction(builtTx);
   if (rpc.Api.isSimulationError(resim)) {
     throw new Error(`Passkey authorization failed: ${resim.error}`);
   }
-  const finalTx = rpc.assembleTransaction(assembled, resim).build();
-  finalTx.sign(sponsor);
+  const finalTx = rpc.assembleTransaction(builtTx, resim).build();
+  if (!localSponsor) throw new Error("Missing testnet sponsor");
+  finalTx.sign(localSponsor);
 
   const hash = await submitAndWait(finalTx.toXDR());
   return { hash };

@@ -1,5 +1,5 @@
 import { Redirect, useRouter } from "expo-router";
-import { KeyRound, ShieldCheck, Sparkles, type LucideIcon } from "lucide-react-native";
+import { Fuel, KeyRound, ShieldCheck, type LucideIcon } from "lucide-react-native";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Button } from "@/components/Button";
@@ -31,7 +31,7 @@ export default function PasskeySetupScreen() {
       body: "Your passkey syncs with your device keychain (Google Password Manager or iCloud Keychain) so you can sign in on a new phone.",
     },
     {
-      icon: Sparkles,
+      icon: Fuel,
       title: "Gas-free setup",
       body: "MiniGo sponsors your Stellar Testnet smart account deployment automatically.",
     },

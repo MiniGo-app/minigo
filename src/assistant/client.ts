@@ -1,6 +1,7 @@
 import { parseLocalIntent, type AssistantToolCall, type MiniAppCatalogItem } from "./tools";
 
-export const ASSISTANT_URL = process.env.EXPO_PUBLIC_ASSISTANT_URL || "";
+const BACKEND_URL = (process.env.EXPO_PUBLIC_BACKEND_URL || "").replace(/\/+$/, "");
+export const ASSISTANT_URL = process.env.EXPO_PUBLIC_ASSISTANT_URL || (BACKEND_URL ? `${BACKEND_URL}/assistant` : "");
 
 export type ChatTurn = {
   role: "user" | "assistant";

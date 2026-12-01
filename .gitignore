@@ -1,0 +1,11 @@
+node_modules/
+.DS_Store
+.env
+.env.*
+!.env.example
+.expo/
+.next/
+dist/
+build/
+contracts/target/
+*.log

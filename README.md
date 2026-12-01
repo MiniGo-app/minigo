@@ -12,12 +12,12 @@ MiniGo is a mobile super-wallet and distribution layer for Stellar. Users discov
 
 ## Repository Structure
 
-| Path | Package | Description |
+| Directory | Stack | Description |
 | :--- | :--- | :--- |
-| [`apps/mobile`](./apps/mobile) | Expo / React Native | Mobile super-wallet with passkey `C...` smart accounts, hardened SEP-43/Freighter WebView host, live protocol integrations (`Blend`, `Aquarius`) and AI assistant |
-| [`apps/api`](./apps/api) | Next.js 15 App Router | Gas-sponsoring Soroban relayer (`/relayer/prepare`, `/relayer/submit`, `/relayer/faucet`) and 3-tier AI intent cascade (`Gemini` -> `Groq` -> `OpenRouter`) |
-| [`apps/web`](./apps/web) | Vite + React | Landing page (`minigo.app`), `.well-known` WebAuthn/App Links verification and hosted pitch deck |
-| [`packages/wallet-sdk`](./packages/wallet-sdk) | TypeScript SDK | SEP-43 `window.mini` provider, `@stellar/freighter-api` shim, `MiniGoModule` for `Stellar-Wallets-Kit` and security test suite |
+| [`mobile`](./mobile) | Expo / React Native | Mobile super-wallet with passkey `C...` smart accounts, hardened SEP-43/Freighter WebView host, live protocol integrations (`Blend`, `Aquarius`) and AI assistant |
+| [`api`](./api) | Next.js 15 App Router | Gas-sponsoring Soroban relayer (`/relayer/prepare`, `/relayer/submit`, `/relayer/faucet`) and 3-tier AI intent cascade (`Gemini` -> `Groq` -> `OpenRouter`) |
+| [`web`](./web) | Vite + React | Landing page (`minigo.app`), `.well-known` WebAuthn/App Links verification and hosted pitch deck |
+| [`wallet-sdk`](./wallet-sdk) | TypeScript SDK | SEP-43 `window.mini` provider, `@stellar/freighter-api` shim, `MiniGoModule` for `Stellar-Wallets-Kit` and security test suite |
 | [`contracts`](./contracts) | Rust / Soroban | Custom `SmartWallet` (`CustomAccountInterface::__check_auth` with on-chain P-256 WebAuthn verification) and deterministic `SmartWalletFactory` |
 
 ---
@@ -39,14 +39,14 @@ MiniGo is a mobile super-wallet and distribution layer for Stellar. Users discov
 cargo test --manifest-path contracts/Cargo.toml
 
 # Run Wallet SDK tests
-npm --workspace=packages/wallet-sdk test
+npm --workspace=wallet-sdk test
 
 # Start the backend API (port 3000)
-npm --workspace=apps/api run dev
+npm --workspace=api run dev
 
 # Start the landing page
-npm --workspace=apps/web run dev
+npm --workspace=web run dev
 
 # Start Expo Metro for mobile
-npm --workspace=apps/mobile run start
+npm --workspace=mobile run start
 ```

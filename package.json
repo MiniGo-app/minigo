@@ -3,14 +3,16 @@
   "private": true,
   "description": "MiniGo: Mobile super-wallet, distribution layer, Soroban passkey smart accounts, AI assistant API and Wallet SDK for Stellar.",
   "workspaces": [
-    "apps/*",
-    "packages/*"
+    "mobile",
+    "api",
+    "web",
+    "wallet-sdk"
   ],
   "scripts": {
-    "mobile": "npm --workspace=apps/mobile run start",
-    "api": "npm --workspace=apps/api run dev",
-    "web": "npm --workspace=apps/web run dev",
-    "sdk:test": "npm --workspace=packages/wallet-sdk test",
+    "mobile": "npm --workspace=mobile run start",
+    "api": "npm --workspace=api run dev",
+    "web": "npm --workspace=web run dev",
+    "sdk:test": "npm --workspace=wallet-sdk test",
     "contracts:test": "cargo test --manifest-path contracts/Cargo.toml"
   }
 }

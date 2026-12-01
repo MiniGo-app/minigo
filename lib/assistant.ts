@@ -1,5 +1,6 @@
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || "";
-const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-flash-lite-latest";
+const FALLBACK_MODELS = ["gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3.8-flash"];
 
 export const isAssistantConfigured = () => Boolean(GEMINI_API_KEY);
 
@@ -104,24 +105,33 @@ export async function runAssistant(body: {
     { role: "user", parts: [{ text: message }] },
   ];
 
-  const apiRes = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemPrompt }] },
-        contents,
-        tools: [{ functionDeclarations: TOOL_DECLARATIONS }],
-      }),
-    },
-  );
-
-  const data = (await apiRes.json()) as {
+  const modelsToTry = [GEMINI_MODEL, ...FALLBACK_MODELS.filter((m) => m !== GEMINI_MODEL)];
+  let apiRes: Response | null = null;
+  let data: {
     error?: { message?: string };
     candidates?: { content?: { parts?: { text?: string; functionCall?: { name?: string; args?: Record<string, unknown> } }[] } }[];
-  };
-  if (!apiRes.ok) {
+  } = {};
+
+  for (const model of modelsToTry) {
+    apiRes = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents,
+          tools: [{ functionDeclarations: TOOL_DECLARATIONS }],
+        }),
+      },
+    );
+    data = (await apiRes.json()) as typeof data;
+    if (apiRes.ok || (apiRes.status !== 404 && apiRes.status !== 503)) {
+      break;
+    }
+  }
+
+  if (!apiRes || !apiRes.ok) {
     return { status: 502, data: { error: data?.error?.message || "Upstream model error" } };
   }
 

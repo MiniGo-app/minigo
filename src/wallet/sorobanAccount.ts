@@ -7,10 +7,8 @@ import {
   Asset,
   Contract,
   Keypair,
-  Operation,
   StrKey,
   TransactionBuilder,
-  authorizeEntry,
   hash as stellarHash,
   nativeToScVal,
   rpc,
@@ -20,20 +18,13 @@ import {
 import { Buffer } from "buffer";
 import { USDC_ISSUER } from "@minigo/wallet-sdk/core/assets.ts";
 import type { AccountState, Balance } from "@minigo/wallet-sdk/core/horizon.ts";
-import { Client as PasskeyClient, type Signer } from "passkey-kit-sdk";
 import { NETWORK } from "@/stellar/network";
-import {
-  PASSKEY_WASM_HASH,
-  buildGenesisBindingChallenge,
-  getDefaultDeployerKeypair,
-  getWalletContractSpec,
-  signChallengeWithPasskey,
-  toBase64Url,
-} from "@/wallet/passkey";
+import { MINIGO_FACTORY_ID, signChallengeWithPasskey } from "@/wallet/passkey";
 
 const SPONSOR_KEY = "minigo-testnet-sponsor";
 const BACKEND_URL = (process.env.EXPO_PUBLIC_BACKEND_URL || "").replace(/\/+$/, "");
 const STROOPS = 10_000_000n;
+const DUMMY_SOURCE_ID = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
 
 let rpcClient: rpc.Server | null = null;
 function getRpc(): rpc.Server {
@@ -49,7 +40,7 @@ function toSdkAsset(asset: { isNative(): boolean; getCode(): string; getIssuer()
   return asset.isNative() ? Asset.native() : new Asset(asset.getCode(), asset.getIssuer());
 }
 
-/** Internal testnet fee-sponsor keypair, auto-funded via Friendbot so C... accounts need no G... UX. */
+/** Internal testnet fee-sponsor keypair, auto-funded via Friendbot when BACKEND_URL is not configured. */
 async function getTestnetSponsor(): Promise<Keypair> {
   const secret = await AsyncStorage.getItem(SPONSOR_KEY);
   let kp: Keypair;
@@ -69,6 +60,17 @@ async function getTestnetSponsor(): Promise<Keypair> {
   return kp;
 }
 
+async function relayerPost<T>(path: string, body: Record<string, unknown>): Promise<T> {
+  const res = await fetch(`${BACKEND_URL}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = (await res.json()) as T & { error?: string };
+  if (!res.ok) throw new Error(data.error || `Relayer error (${res.status})`);
+  return data;
+}
+
 export async function isContractDeployed(contractId: string): Promise<boolean> {
   const key = xdr.LedgerKey.contractData(
     new xdr.LedgerKeyContractData({
@@ -81,17 +83,21 @@ export async function isContractDeployed(contractId: string): Promise<boolean> {
   return res.entries.length > 0;
 }
 
-function buildSecp256r1Signer(keyIdBytes: Buffer, publicKey: Buffer): Signer {
-  return {
-    tag: "Secp256r1",
-    values: [
-      keyIdBytes,
-      publicKey,
-      [undefined],
-      [undefined],
-      { tag: "Persistent", values: undefined },
-    ],
-  };
+export async function getContractPublicKey(contractId: string): Promise<Buffer> {
+  const server = getRpc();
+  const wallet = new Contract(contractId);
+  const tx = new TransactionBuilder(new Account(DUMMY_SOURCE_ID, "0"), {
+    fee: "100",
+    networkPassphrase: NETWORK.networkPassphrase,
+  })
+    .addOperation(wallet.call("public_key"))
+    .setTimeout(30)
+    .build();
+  const sim = await server.simulateTransaction(tx);
+  if (rpc.Api.isSimulationError(sim) || !sim.result?.retval) {
+    throw new Error("Could not read passkey public key from smart account.");
+  }
+  return Buffer.from(scValToNative(sim.result.retval) as Uint8Array);
 }
 
 async function submitAndWait(signedXdr: string): Promise<string> {
@@ -111,6 +117,7 @@ async function submitAndWait(signedXdr: string): Promise<string> {
   throw new Error("Timed out waiting for Stellar Testnet confirmation.");
 }
 
+/** Deploys the C... SmartWallet via MiniGo Factory in one transaction (no second passkey prompt). */
 export async function ensurePasskeyContractDeployed(params: {
   keyIdBytes: Buffer;
   publicKey: Buffer;
@@ -120,49 +127,19 @@ export async function ensurePasskeyContractDeployed(params: {
     return { deployed: true };
   }
 
-  const server = getRpc();
-  const deployer = getDefaultDeployerKeypair();
-  const signer = buildSecp256r1Signer(params.keyIdBytes, params.publicKey);
-  const challenge = buildGenesisBindingChallenge(params.contractId, signer, NETWORK.networkPassphrase);
-  const { sig } = await signChallengeWithPasskey(challenge, toBase64Url(params.keyIdBytes));
-
-  const assembledDeploy = await PasskeyClient.deploy(
-    { signer, proof: sig },
-    {
-      rpcUrl: NETWORK.sorobanRpcUrl,
-      wasmHash: PASSKEY_WASM_HASH,
-      networkPassphrase: NETWORK.networkPassphrase,
-      address: deployer.publicKey(),
-      salt: Buffer.from(sha256(params.keyIdBytes)),
-    } as unknown as Parameters<typeof PasskeyClient.deploy>[1],
+  const factory = new Contract(MINIGO_FACTORY_ID);
+  const salt = Buffer.from(sha256(params.keyIdBytes));
+  const deployOp = factory.call(
+    "deploy",
+    xdr.ScVal.scvBytes(params.publicKey),
+    xdr.ScVal.scvBytes(salt),
   );
-  if (assembledDeploy.simulation && rpc.Api.isSimulationError(assembledDeploy.simulation)) {
-    throw new Error(`Contract deploy simulation failed: ${assembledDeploy.simulation.error}`);
-  }
-  const builtDeployOp = assembledDeploy.built?.operations[0] as
-    | { type?: string; func?: xdr.HostFunction; auth?: xdr.SorobanAuthorizationEntry[] }
-    | undefined;
-  if (!builtDeployOp?.func) {
-    throw new Error("Failed to build smart account deploy operation.");
-  }
-
-  const { sequence } = await server.getLatestLedger();
-  const validUntil = sequence + 100;
-  const signedAuth = await Promise.all(
-    (builtDeployOp.auth ?? []).map((entry) =>
-      entry.credentials.type === "sorobanCredentialsAddress"
-        ? authorizeEntry(entry, deployer, validUntil, NETWORK.networkPassphrase)
-        : Promise.resolve(entry),
-    ),
-  );
-  const deployOp = Operation.invokeHostFunction({
-    func: builtDeployOp.func,
-    auth: signedAuth,
-  });
 
   if (BACKEND_URL) {
-    const placeholder = new Account(deployer.publicKey(), "0");
-    const draftTx = new TransactionBuilder(placeholder, { fee: "100000", networkPassphrase: NETWORK.networkPassphrase })
+    const draftTx = new TransactionBuilder(new Account(DUMMY_SOURCE_ID, "0"), {
+      fee: "100000",
+      networkPassphrase: NETWORK.networkPassphrase,
+    })
       .addOperation(deployOp)
       .setTimeout(30)
       .build();
@@ -171,6 +148,7 @@ export async function ensurePasskeyContractDeployed(params: {
     return { deployed: true, hash: res.hash };
   }
 
+  const server = getRpc();
   const sponsor = await getTestnetSponsor();
   const sponsorAccount = await server.getAccount(sponsor.publicKey());
   const tx = new TransactionBuilder(sponsorAccount, {
@@ -181,27 +159,17 @@ export async function ensurePasskeyContractDeployed(params: {
     .setTimeout(30)
     .build();
 
-  const sim = await server.simulateTransaction(tx);
-  if (rpc.Api.isSimulationError(sim)) {
-    throw new Error(`Contract deploy simulation failed: ${sim.error}`);
-  }
-
-  const finalTx = rpc.assembleTransaction(tx, sim).build();
-  finalTx.sign(sponsor);
-
-  const hash = await submitAndWait(finalTx.toXDR());
+  const prepared = await server.prepareTransaction(tx);
+  prepared.sign(sponsor);
+  const hash = await submitAndWait(prepared.toXDR());
   return { deployed: true, hash };
 }
 
 async function querySacBalance(asset: Asset, ownerContractId: string): Promise<string> {
   try {
     const server = getRpc();
-    const sacId = asset.contractId(NETWORK.networkPassphrase);
-    const sac = new Contract(sacId);
-    const dummyId = getDefaultDeployerKeypair().publicKey();
-    const dummySource = await server.getAccount(dummyId).catch(() => null);
-    const account = dummySource ?? new Account(dummyId, "0");
-    const tx = new TransactionBuilder(account, {
+    const sac = new Contract(asset.contractId(NETWORK.networkPassphrase));
+    const tx = new TransactionBuilder(new Account(DUMMY_SOURCE_ID, "0"), {
       fee: "100",
       networkPassphrase: NETWORK.networkPassphrase,
     })
@@ -253,22 +221,12 @@ function toStroops(amount: string): bigint {
   return BigInt(whole || "0") * STROOPS + BigInt(padded);
 }
 
-async function relayerPost<T>(path: string, body: Record<string, unknown>): Promise<T> {
-  const res = await fetch(`${BACKEND_URL}${path}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  const data = (await res.json()) as T & { error?: string };
-  if (!res.ok) throw new Error(data.error || `Relayer error (${res.status})`);
-  return data;
-}
-
 export async function fundContractWithTestnetFaucet(contractId: string): Promise<string> {
   if (BACKEND_URL) {
     const res = await relayerPost<{ hash: string }>("/relayer/faucet", { address: contractId });
     return res.hash;
   }
+
   const server = getRpc();
   const sponsor = await getTestnetSponsor();
   const sponsorAccount = await server.getAccount(sponsor.publicKey());
@@ -294,10 +252,25 @@ export async function fundContractWithTestnetFaucet(contractId: string): Promise
   return submitAndWait(prepared.toXDR());
 }
 
+/** Encodes SmartWallet's `PasskeySignature` struct as a canonical Soroban ScMap (keys sorted alphabetically). */
+function encodePasskeySignatureScVal(params: {
+  publicKey: Buffer;
+  authenticatorData: Buffer;
+  clientDataJSON: Buffer;
+  signature: Buffer;
+}): xdr.ScVal {
+  return xdr.ScVal.scvMap([
+    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("authenticator_data"), val: xdr.ScVal.scvBytes(params.authenticatorData) }),
+    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("client_data_json"), val: xdr.ScVal.scvBytes(params.clientDataJSON) }),
+    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("public_key"), val: xdr.ScVal.scvBytes(params.publicKey) }),
+    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("signature"), val: xdr.ScVal.scvBytes(params.signature) }),
+  ]);
+}
+
 export async function sendFromPasskeyWallet(params: {
   contractId: string;
-  keyIdBytes: Buffer;
   keyIdBase64Url: string;
+  publicKey: Buffer;
   to: string;
   asset: { isNative(): boolean; getCode(): string; getIssuer(): string };
   amount: string;
@@ -319,8 +292,10 @@ export async function sendFromPasskeyWallet(params: {
   let localSponsor: Keypair | null = null;
 
   if (BACKEND_URL) {
-    const placeholder = new Account(getDefaultDeployerKeypair().publicKey(), "0");
-    const draftTx = new TransactionBuilder(placeholder, { fee: "100000", networkPassphrase: NETWORK.networkPassphrase })
+    const draftTx = new TransactionBuilder(new Account(DUMMY_SOURCE_ID, "0"), {
+      fee: "100000",
+      networkPassphrase: NETWORK.networkPassphrase,
+    })
       .addOperation(transferOp)
       .setTimeout(30)
       .build();
@@ -350,8 +325,6 @@ export async function sendFromPasskeyWallet(params: {
     builtTx = rpc.assembleTransaction(tx, sim).build();
   }
 
-  const spec = getWalletContractSpec(params.contractId, NETWORK.networkPassphrase);
-
   const signedAuth: xdr.SorobanAuthorizationEntry[] = [];
   for (const entry of authEntries) {
     if (entry.credentials.type === "sorobanCredentialsAddress") {
@@ -367,17 +340,12 @@ export async function sendFromPasskeyWallet(params: {
           }),
         );
         const payloadHash = stellarHash(preimage.toXDR());
-        const { sig } = await signChallengeWithPasskey(payloadHash, params.keyIdBase64Url);
-
-        const sigMapEntry = new xdr.ScMapEntry({
-          key: spec.nativeToScVal(
-            { tag: "Secp256r1", values: [params.keyIdBytes] },
-            xdr.ScSpecTypeDef.scSpecTypeUdt(new xdr.ScSpecTypeUdt({ name: "SignerKey" })),
-          ),
-          val: spec.nativeToScVal(
-            { tag: "Secp256r1", values: [sig] },
-            xdr.ScSpecTypeDef.scSpecTypeUdt(new xdr.ScSpecTypeUdt({ name: "Signature" })),
-          ),
+        const assertion = await signChallengeWithPasskey(payloadHash, params.keyIdBase64Url);
+        const sigVal = encodePasskeySignatureScVal({
+          publicKey: params.publicKey,
+          authenticatorData: assertion.authenticatorData,
+          clientDataJSON: assertion.clientDataJSON,
+          signature: assertion.signature,
         });
         signedAuth.push(
           new xdr.SorobanAuthorizationEntry({
@@ -386,7 +354,7 @@ export async function sendFromPasskeyWallet(params: {
                 address: addrCreds.address,
                 nonce: addrCreds.nonce,
                 signatureExpirationLedger: validUntil,
-                signature: xdr.ScVal.scvVec([xdr.ScVal.scvMap([sigMapEntry])]),
+                signature: sigVal,
               }),
             ),
             rootInvocation: entry.rootInvocation,

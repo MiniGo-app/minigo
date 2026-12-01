@@ -1,18 +1,14 @@
 import { p256 } from "@noble/curves/nist.js";
 import { sha256 } from "@noble/hashes/sha2.js";
-import { Address, Keypair, StrKey, hash as stellarHash, xdr } from "@stellar/stellar-sdk";
+import { Address, StrKey, hash as stellarHash, xdr } from "@stellar/stellar-sdk";
 import { Buffer } from "buffer";
 import { getRandomBytes } from "expo-crypto";
-import { Client as PasskeyClient, type Secp256r1Signature, type Signer } from "passkey-kit-sdk";
 import * as Passkeys from "react-native-passkeys";
 
 export const PASSKEY_RP_ID = "minigo.app";
 export const PASSKEY_RP_NAME = "MiniGo";
-export const PASSKEY_WASM_HASH = "fdefad64b96837147e1c333e51f537b696eab925e9f147e63d597c04e3c903f0";
-export const DEFAULT_DEPLOYER_SEED = "kalepail";
+export const MINIGO_FACTORY_ID = "CBRE4Q5SLAR5IFGVK2HQUDMO5VTMPMNJ73QNLEHDYG66UGRGXERGGMLC";
 
-const SECP256R1_GENESIS_DOMAIN = "secp256r1_genesis_v1";
-const SECP256R1_BINDING_PAYLOAD_TYPE = "Secp256r1BindingPayload";
 const SECP256R1_CURVE_ORDER = BigInt("0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551");
 const HALF_CURVE_ORDER = SECP256R1_CURVE_ORDER >> 1n;
 
@@ -30,6 +26,14 @@ export type ConnectedPasskey = {
   keyIdBase64Url: string;
   keyIdBytes: Buffer;
   contractId: string;
+};
+
+export type PasskeyAssertion = {
+  keyIdBytes: Buffer;
+  keyIdBase64Url: string;
+  authenticatorData: Buffer;
+  clientDataJSON: Buffer;
+  signature: Buffer; // 64-byte compact low-S (r || s)
 };
 
 export function toBase64Url(bytes: Uint8Array): string {
@@ -53,20 +57,15 @@ export function isPasskeySupported(): boolean {
   }
 }
 
-export function getDefaultDeployerKeypair(): Keypair {
-  return Keypair.fromRawEd25519Seed(Buffer.from(sha256(Buffer.from(DEFAULT_DEPLOYER_SEED, "utf8"))));
-}
-
-/** Deterministically derive a Soroban C... smart account address from a WebAuthn credential id. */
+/** Deterministically derive a Soroban C... smart account address from the MiniGo Factory and credential id. */
 export function derivePasskeyContractId(keyIdBytes: Uint8Array, networkPassphrase: string): string {
-  const deployerPublicKey = getDefaultDeployerKeypair().publicKey();
   const salt = Buffer.from(sha256(keyIdBytes));
   const preimage = xdr.HashIdPreimage.envelopeTypeContractId(
     new xdr.HashIdPreimageContractId({
       networkId: stellarHash(Buffer.from(networkPassphrase, "utf8")),
       contractIdPreimage: xdr.ContractIdPreimage.contractIdPreimageFromAddress(
         new xdr.ContractIdPreimageFromAddress({
-          address: Address.fromString(deployerPublicKey).toScAddress(),
+          address: Address.fromString(MINIGO_FACTORY_ID).toScAddress(),
           salt,
         }),
       ),
@@ -98,7 +97,6 @@ export function extractP256PublicKey(response: {
     if (raw.length === 91 && raw.subarray(0, 26).equals(P256_SPKI_PREFIX)) {
       return assertValidP256Point(raw.subarray(26));
     }
-    // Generic SPKI BIT STRING scan for 0x03 0x42 0x00 0x04 ...
     for (let i = 0; i <= raw.length - 68; i++) {
       if (raw[i] === 0x03 && raw[i + 1] === 0x42 && raw[i + 2] === 0x00 && raw[i + 3] === 0x04) {
         return assertValidP256Point(raw.subarray(i + 3, i + 68));
@@ -106,7 +104,6 @@ export function extractP256PublicKey(response: {
     }
   }
 
-  // Fallback: parse COSE key from authenticatorData (rpIdHash[32] + flags[1] + signCount[4] + aaguid[16] + credIdLen[2] + credId + COSE)
   const authSource = response.authenticatorData ? fromBase64Url(response.authenticatorData) : null;
   if (authSource && authSource.length > 55 && (authSource[32] & 0x40) !== 0) {
     const credIdLen = authSource.readUInt16BE(53);
@@ -119,15 +116,12 @@ export function extractP256PublicKey(response: {
 }
 
 function extractP256FromCose(cose: Buffer): Buffer | null {
-  // Minimal CBOR map scanner for COSE EC2 P-256: -2 => 32-byte x, -3 => 32-byte y
   let x: Buffer | null = null;
   let y: Buffer | null = null;
   for (let i = 0; i < cose.length - 34; i++) {
-    // CBOR negative int -2 is 0x21, followed by byte string 32 (0x58 0x20)
     if (cose[i] === 0x21 && cose[i + 1] === 0x58 && cose[i + 2] === 0x20) {
       x = cose.subarray(i + 3, i + 35);
     }
-    // CBOR negative int -3 is 0x22, followed by byte string 32 (0x58 0x20)
     if (cose[i] === 0x22 && cose[i + 1] === 0x58 && cose[i + 2] === 0x20) {
       y = cose.subarray(i + 3, i + 35);
     }
@@ -175,48 +169,6 @@ function bigIntTo32Bytes(value: bigint): Buffer {
   return out;
 }
 
-export function getWalletContractSpec(contractId: string, networkPassphrase: string) {
-  return new PasskeyClient({
-    contractId,
-    rpcUrl: "https://soroban-testnet.stellar.org",
-    networkPassphrase,
-  }).spec;
-}
-
-function canonicalScVal(value: xdr.ScVal): xdr.ScVal {
-  if (value.type === "scvVec") {
-    return value.vec ? xdr.ScVal.scvVec(value.vec.map(canonicalScVal)) : value;
-  }
-  if (value.type !== "scvMap") return value;
-  const entries = value.map;
-  if (!entries) return value;
-  const sorted = entries
-    .map((entry) => new xdr.ScMapEntry({ key: canonicalScVal(entry.key), val: canonicalScVal(entry.val) }))
-    .sort((a, b) => {
-      if (a.key.type === "scvSymbol" && b.key.type === "scvSymbol") {
-        return Buffer.compare(Buffer.from(a.key.sym.toString(), "utf8"), Buffer.from(b.key.sym.toString(), "utf8"));
-      }
-      return Buffer.compare(Buffer.from(a.key.toXDR()), Buffer.from(b.key.toXDR()));
-    });
-  return xdr.ScVal.scvMap(sorted);
-}
-
-export function buildGenesisBindingChallenge(contractId: string, signer: Signer, networkPassphrase: string): Uint8Array {
-  const payload = {
-    domain: SECP256R1_GENESIS_DOMAIN,
-    network_id: stellarHash(Buffer.from(networkPassphrase, "utf8")),
-    contract: contractId,
-    purpose: { tag: "Genesis" as const, values: undefined },
-    signer,
-  };
-  const spec = getWalletContractSpec(contractId, networkPassphrase);
-  const scVal = spec.nativeToScVal(
-    payload,
-    xdr.ScSpecTypeDef.scSpecTypeUdt(new xdr.ScSpecTypeUdt({ name: SECP256R1_BINDING_PAYLOAD_TYPE })),
-  );
-  return new Uint8Array(stellarHash(canonicalScVal(scVal).toXDR()));
-}
-
 export async function createPasskeyCredential(displayName: string, networkPassphrase: string): Promise<PasskeyCredential> {
   const userId = toBase64Url(getRandomBytes(16));
   const challenge = toBase64Url(getRandomBytes(32));
@@ -230,9 +182,7 @@ export async function createPasskeyCredential(displayName: string, networkPassph
     timeout: 60_000,
     attestation: "none",
     authenticatorSelection: {
-      authenticatorAttachment: "platform",
       residentKey: "required",
-      requireResidentKey: true,
       userVerification: "preferred",
     },
   });
@@ -246,26 +196,21 @@ export async function createPasskeyCredential(displayName: string, networkPassph
   const contractId = derivePasskeyContractId(keyIdBytes, networkPassphrase);
 
   return {
-    keyIdBase64Url: toBase64Url(keyIdBytes),
+    keyIdBase64Url: created.id || toBase64Url(keyIdBytes),
     keyIdBytes,
     publicKey,
     contractId,
   };
 }
 
-export async function signChallengeWithPasskey(challengeBytes: Uint8Array, keyIdBase64Url?: string): Promise<{
-  keyIdBytes: Buffer;
-  keyIdBase64Url: string;
-  sig: Secp256r1Signature;
-}> {
+export async function signChallengeWithPasskey(challengeBytes: Uint8Array, keyIdBase64Url?: string): Promise<PasskeyAssertion> {
+  const challenge = toBase64Url(challengeBytes);
   const assertion = await Passkeys.get({
     rpId: PASSKEY_RP_ID,
-    challenge: toBase64Url(challengeBytes),
+    challenge,
     timeout: 60_000,
     userVerification: "preferred",
-    ...(keyIdBase64Url
-      ? { allowCredentials: [{ id: keyIdBase64Url, type: "public-key", transports: ["internal"] }] }
-      : {}),
+    ...(keyIdBase64Url ? { allowCredentials: [{ id: keyIdBase64Url, type: "public-key" }] } : {}),
   });
 
   if (!assertion) {
@@ -277,12 +222,10 @@ export async function signChallengeWithPasskey(challengeBytes: Uint8Array, keyId
 
   return {
     keyIdBytes,
-    keyIdBase64Url: toBase64Url(keyIdBytes),
-    sig: {
-      authenticator_data: fromBase64Url(assertion.response.authenticatorData),
-      client_data_json: fromBase64Url(assertion.response.clientDataJSON),
-      signature: compact,
-    },
+    keyIdBase64Url: assertion.id || toBase64Url(keyIdBytes),
+    authenticatorData: fromBase64Url(assertion.response.authenticatorData),
+    clientDataJSON: fromBase64Url(assertion.response.clientDataJSON),
+    signature: compact,
   };
 }
 

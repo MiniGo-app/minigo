@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import { NETWORK } from "@/stellar/network";
 import { connectExistingPasskey, createPasskeyCredential, type PasskeyCredential } from "@/wallet/passkey";
-import { ensurePasskeyContractDeployed, isContractDeployed } from "@/wallet/sorobanAccount";
+import { ensurePasskeyContractDeployed, getContractPublicKey, isContractDeployed } from "@/wallet/sorobanAccount";
 import type { BackupInfo, PasskeyInfo, Profile } from "./WalletProvider";
 
 // Held in memory only. Nothing is saved until the PIN is set and the wallet is created.
@@ -62,12 +62,13 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
     if (!deployed) {
       throw new Error("No deployed MiniGo smart account found for this passkey on Stellar Testnet.");
     }
+    const publicKey = await getContractPublicKey(connected.contractId);
     const next: Draft = {
       mode: "restore",
       address: connected.contractId,
       passkey: {
         keyIdBase64Url: connected.keyIdBase64Url,
-        publicKeyBase64: "",
+        publicKeyBase64: publicKey.toString("base64"),
       },
       backup: { method: "passkey", at: new Date().toISOString(), live: true },
       profile: null,

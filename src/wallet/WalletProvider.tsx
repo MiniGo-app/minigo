@@ -15,13 +15,14 @@ import {
 import type { Transaction } from "@/data/transactions";
 import { fetchHistory, labelAppPayments, type AppNote } from "@/stellar/history";
 import { NETWORK } from "@/stellar/network";
+import { Buffer } from "buffer";
 import type { CloudProviderId } from "@/wallet/cloud";
-import { fromBase64Url } from "@/wallet/passkey";
 import { checkPin, hashPin } from "@/wallet/pin";
 import { phraseStore } from "@/wallet/phraseStore";
 import { KeyAccessError, type Tier } from "@/wallet/phraseStoreCore";
 import {
   fundContractWithTestnetFaucet,
+  getContractPublicKey,
   isContractAddress,
   loadSorobanBalances,
   sendFromPasskeyWallet,
@@ -456,10 +457,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       if (!current) throw new Error("No wallet");
       if (isContractAddress(current.address)) {
         if (!current.passkey?.keyIdBase64Url) throw new Error("Passkey credential missing.");
+        const publicKey = current.passkey.publicKeyBase64
+          ? Buffer.from(current.passkey.publicKeyBase64, "base64")
+          : await getContractPublicKey(current.address);
         const { hash } = await sendFromPasskeyWallet({
           contractId: current.address,
-          keyIdBytes: fromBase64Url(current.passkey.keyIdBase64Url),
           keyIdBase64Url: current.passkey.keyIdBase64Url,
+          publicKey,
           to,
           asset,
           amount,

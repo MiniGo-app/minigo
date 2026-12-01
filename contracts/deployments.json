@@ -1,0 +1,11 @@
+{
+  "testnet": {
+    "networkPassphrase": "Test SDF Network ; September 2015",
+    "rpcUrl": "https://soroban-testnet.stellar.org",
+    "admin": "GCZRZLWFTRULHLQ6BBJDDVIA2PTWDS5CQBWZLCHCJIRZW3NHN6VDVQ73",
+    "factoryId": "CBRE4Q5SLAR5IFGVK2HQUDMO5VTMPMNJ73QNLEHDYG66UGRGXERGGMLC",
+    "factoryWasmHash": "b8640935fc044d1748e253e90b3ddee31eeab49e3acce48a4d1a16fe821ecc5e",
+    "smartWalletWasmHash": "46d49e022093e73bd63682782b18fd035ee9e5aba1d71ed08293b432dabdfdd4",
+    "initTx": "4b313027b857e6fda5b79a393439abb3da392358b5d1e2ad6648a27db550d453"
+  }
+}

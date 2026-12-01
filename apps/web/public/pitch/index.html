@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MiniGo | Stellar Pitch Deck v2</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --plum: #160b24;
+      --plum-elev: #221336;
+      --plum-border: rgba(237, 232, 252, 0.22);
+      --lavender: #ede8fc;
+      --lavender-card: #ddd4fb;
+      --blush: #fcebf2;
+      --pink: #f8c8dc;
+      --pink-bright: #f49ac1;
+      --cream: #f5f3ec;
+      --ink: #1a0f2e;
+      --ink-muted: #4b3d63;
+      --light: #faf8ff;
+      --light-muted: rgba(250, 248, 255, 0.76);
+      --serif: "Fraunces", Georgia, serif;
+      --script: "Caveat", cursive;
+      --sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, monospace;
+      --w: 1280px;
+      --h: 720px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #0c0614;
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    .deck-viewport {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .slide-scaler {
+      position: relative;
+      width: var(--w);
+      height: var(--h);
+      transform-origin: center center;
+      box-shadow: 0 36px 100px rgba(0, 0, 0, 0.72);
+      overflow: hidden;
+    }
+
+    /* Base Slide */
+    .slide {
+      position: absolute;
+      inset: 0;
+      width: var(--w);
+      height: var(--h);
+      min-height: var(--h);
+      max-height: var(--h);
+      padding: 50px 66px 42px;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+
+    .slide.active { display: flex; }
+
+    /* Differentiated Slide Themes */
+    .bg-plum {
+      background: var(--plum);
+      background-image: radial-gradient(rgba(248, 200, 220, 0.08) 1px, transparent 1px);
+      background-size: 28px 28px;
+      color: var(--light);
+    }
+
+    .bg-lavender {
+      background: var(--lavender);
+      color: var(--ink);
+    }
+
+    .bg-blush {
+      background: var(--blush);
+      color: var(--ink);
+    }
+
+    .bg-cream {
+      background: var(--cream);
+      color: var(--ink);
+    }
+
+    /* Script Kicker + Wavy Underline */
+    .kicker {
+      font-family: var(--script);
+      font-size: 26px;
+      font-weight: 600;
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+
+    .bg-plum .kicker { color: var(--pink-bright); }
+    .bg-lavender .kicker, .bg-blush .kicker, .bg-cream .kicker { color: #7c3aed; }
+
+    .headline {
+      font-family: var(--serif);
+      font-weight: 700;
+      font-size: 48px;
+      line-height: 1.06;
+      letter-spacing: -0.02em;
+    }
+
+    .wave {
+      display: block;
+      width: 220px;
+      height: 12px;
+      margin-top: 8px;
+    }
+
+    /* Footer */
+    .foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--script);
+      font-size: 22px;
+      opacity: 0.72;
+      flex-shrink: 0;
+    }
+
+    .foot-num {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .wordmark {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .wordmark svg { width: 22px; height: 22px; display: block; }
+
+    /* Tactile Stacked Pill Rows (Stellar 101 style) */
+    .pill-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .tactile-row {
+      display: grid;
+      grid-template-columns: 155px 1fr;
+      align-items: center;
+      gap: 18px;
+      padding: 18px 22px;
+      border-radius: 16px;
+      font-size: 16px;
+      line-height: 1.42;
+    }
+
+    .tactile-row--pink {
+      background: var(--pink);
+      color: var(--ink);
+    }
+
+    .tactile-row--lav {
+      background: var(--lavender-card);
+      color: var(--ink);
+    }
+
+    .tactile-row--plum {
+      background: var(--plum);
+      color: var(--light);
+      border: 1.5px solid var(--plum-border);
+    }
+
+    .tactile-row--dark-outline {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--light);
+      border: 1.5px solid rgba(248, 200, 220, 0.35);
+    }
+
+    .tactile-key {
+      font-family: var(--serif);
+      font-weight: 700;
+      font-size: 23px;
+      line-height: 1.1;
+    }
+
+    /* Polaroid & Sticky Note */
+    .polaroid {
+      background: #ffffff;
+      padding: 14px 14px 16px;
+      border-radius: 8px;
+      box-shadow: 0 18px 42px rgba(22, 11, 36, 0.18);
+      transform: rotate(-1.5deg);
+      position: relative;
+      width: 340px;
+      margin: 0 auto;
+    }
+
+    .tape {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%) rotate(2deg);
+      width: 82px;
+      height: 24px;
+      background: rgba(196, 181, 253, 0.72);
+      border-radius: 2px;
+    }
+
+    .polaroid img {
+      width: 100%;
+      height: 270px;
+      object-fit: cover;
+      border-radius: 4px;
+      display: block;
+    }
+
+    .polaroid-cap {
+      font-family: var(--script);
+      font-size: 22px;
+      color: var(--ink);
+      text-align: center;
+      margin-top: 8px;
+    }
+
+    .sticky-note {
+      background: var(--pink);
+      color: var(--ink);
+      font-family: var(--script);
+      font-size: 25px;
+      font-weight: 700;
+      padding: 14px 26px;
+      border-radius: 8px;
+      box-shadow: 0 10px 24px rgba(22, 11, 36, 0.15);
+      transform: rotate(2deg);
+      width: fit-content;
+      margin: 18px auto 0;
+    }
+
+    /* Slide Layouts */
+    .grid-2-asym {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 44px;
+      align-items: center;
+      flex: 1;
+    }
+
+    .grid-2-even {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 28px;
+      flex: 1;
+      align-items: stretch;
+      margin: 18px 0;
+    }
+
+    .persona-box {
+      border-radius: 20px;
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .persona-box--white {
+      background: #ffffff;
+      color: var(--ink);
+      border: 2px solid rgba(26, 15, 46, 0.1);
+    }
+
+    .persona-box--plum {
+      background: var(--plum);
+      color: var(--light);
+    }
+
+    .persona-quote {
+      font-family: var(--script);
+      font-size: 27px;
+      line-height: 1.2;
+      padding-top: 14px;
+      border-top: 1.5px dashed currentColor;
+    }
+
+    /* Dashed Ledger (Slide 6) */
+    .dashed-ledger {
+      border: 2px dashed rgba(248, 200, 220, 0.45);
+      border-radius: 20px;
+      padding: 26px 32px;
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .ledger-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+    }
+
+    .ledger-table th {
+      text-align: left;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--pink);
+      padding: 10px 14px 12px 0;
+      border-bottom: 1.5px solid rgba(255, 255, 255, 0.16);
+      font-family: var(--mono);
+      text-transform: uppercase;
+    }
+
+    .ledger-table td {
+      padding: 18px 16px 18px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 16px;
+      line-height: 1.45;
+      color: var(--light-muted);
+      vertical-align: top;
+    }
+
+    .ledger-table tr:last-child td { border-bottom: none; }
+
+    .ledger-tag {
+      font-family: var(--serif);
+      font-weight: 700;
+      font-size: 21px;
+      color: #ffffff;
+      width: 190px;
+    }
+
+    /* Upgrade-style Rounded Table (Slide 8) */
+    .upgrade-table-wrap {
+      border: 1.5px solid rgba(237, 232, 252, 0.3);
+      border-radius: 16px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .upgrade-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .upgrade-table thead th {
+      background: var(--lavender-card);
+      color: var(--ink);
+      text-align: left;
+      padding: 16px 24px;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .upgrade-table tbody td {
+      padding: 24px 24px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 16px;
+      line-height: 1.48;
+      color: var(--light-muted);
+      vertical-align: top;
+    }
+
+    .upgrade-table tbody tr:last-child {
+      background: var(--pink);
+    }
+
+    .upgrade-table tbody tr:last-child td {
+      color: var(--ink);
+      border-bottom: none;
+    }
+
+    .upgrade-table .col-stream {
+      font-weight: 700;
+      font-size: 19px;
+      color: inherit;
+      width: 260px;
+    }
+
+    .upgrade-table .col-who {
+      font-family: var(--mono);
+      font-size: 13.5px;
+      font-weight: 600;
+      width: 170px;
+    }
+
+    /* Phone Showcase Card (Slide 5) */
+    .phone-card {
+      background: var(--plum);
+      color: var(--light);
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: 0 22px 48px rgba(22, 11, 36, 0.18);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .app-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .app-pill img {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      object-fit: cover;
+    }
+
+    /* Team Polaroids (Slide 9) */
+    .team-card {
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 24px 26px;
+      border: 1.5px solid rgba(26, 15, 46, 0.12);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .team-photo {
+      width: 74px;
+      height: 74px;
+      border-radius: 16px;
+      object-fit: cover;
+      object-position: center top;
+      border: 2px solid var(--ink);
+      flex-shrink: 0;
+    }
+
+    .road-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .road-pill {
+      border-radius: 14px;
+      padding: 15px 18px;
+      font-size: 14.5px;
+      line-height: 1.38;
+      font-weight: 500;
+    }
+
+    /* Circle Spot Frame (Slides 4 & 10) */
+    .circle-spot {
+      width: 390px;
+      height: 390px;
+      border-radius: 50%;
+      background: var(--lavender);
+      padding: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    }
+
+    .circle-spot img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    /* HUD */
+    .hud {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      background: rgba(22, 11, 36, 0.92);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(248, 200, 220, 0.25);
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--light);
+    }
+
+    .hud button {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #fff;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+
+    .hud button:hover { background: rgba(255, 255, 255, 0.18); }
+
+    .hud .hud-primary {
+      background: var(--pink);
+      color: var(--ink);
+      border-color: var(--pink);
+      font-weight: 700;
+    }
+
+    .hud-counter { padding: 0 8px; min-width: 60px; text-align: center; }
+
+    /* Overview Mode */
+    body.overview-mode { overflow-y: auto; background: #0c0614; }
+    body.overview-mode .deck-viewport { height: auto; min-height: 100vh; padding: 36px 36px 96px; display: block; }
+    body.overview-mode .slide-scaler {
+      width: 100%;
+      height: auto;
+      transform: none !important;
+      box-shadow: none;
+      overflow: visible;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+      gap: 24px;
+    }
+    body.overview-mode .slide {
+      position: relative;
+      display: flex;
+      width: var(--w);
+      height: var(--h);
+      transform-origin: top left;
+      cursor: pointer;
+      border-radius: 12px;
+    }
+
+    @page { size: 1280px 720px; margin: 0; }
+
+    @media print {
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      html, body { width: 1280px; height: auto; overflow: visible !important; background: #fff !important; }
+      .hud { display: none !important; }
+      .deck-viewport { display: block !important; width: 1280px !important; height: auto !important; overflow: visible !important; padding: 0 !important; }
+      .slide-scaler { width: 1280px !important; height: auto !important; transform: none !important; box-shadow: none !important; overflow: visible !important; display: block !important; }
+      .slide {
+        position: relative !important;
+        display: flex !important;
+        width: 1280px !important;
+        height: 720px !important;
+        page-break-after: always;
+        break-after: page;
+      }
+      .slide:last-child { page-break-after: auto; break-after: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="deck-viewport">
+    <div class="slide-scaler" id="scaler">
+
+      <!-- SLIDE 1: COVER (DEEP PLUM) -->
+      <section class="slide bg-plum active" style="justify-content: space-between;">
+        <div style="height: 12px;"></div>
+
+        <div style="display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 48px; align-items: center;">
+          <div>
+            <h1 class="headline" style="font-size: 76px; line-height: 1.02;">
+              Every Stellar app,<br/>in one place.
+            </h1>
+            <p style="font-size: 20px; line-height: 1.5; color: var(--light-muted); max-width: 560px; margin-top: 24px;">
+              The distribution layer for Stellar. Users discover lending, swaps and payments in one home while builders reach a shared audience instead of acquiring users from scratch.
+            </p>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 14px;">
+            <div class="tactile-row tactile-row--pink" style="grid-template-columns: 1fr; padding: 18px 22px;">
+              <div style="font-family: var(--mono); font-size: 11px; font-weight: 600; text-transform: uppercase; opacity: 0.7;">The Moat</div>
+              <div style="font-weight: 700; font-size: 18px;">Shared Stellar Discovery &amp; Visibility</div>
+            </div>
+            <div class="tactile-row tactile-row--lav" style="grid-template-columns: 1fr; padding: 18px 22px;">
+              <div style="font-family: var(--mono); font-size: 11px; font-weight: 600; text-transform: uppercase; opacity: 0.7;">Live Ecosystem</div>
+              <div style="font-weight: 700; font-size: 18px;">Blend, Aquarius &amp; Soroban Apps in One Home</div>
+            </div>
+            <div class="tactile-row tactile-row--dark-outline" style="grid-template-columns: 1fr; padding: 18px 22px;">
+              <div style="font-family: var(--mono); font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--pink);">Conversion Engine</div>
+              <div style="font-weight: 700; font-size: 18px;">1-Tap Passkey Accounts &amp; AI Assistant</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; align-items: flex-end;">
+          <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 5px;">
+            <div class="wordmark" style="font-size: 18px;">
+              <svg viewBox="0 0 1582 1582" aria-hidden="true">
+                <circle cx="742.16" cy="723.5" r="257" fill="none" stroke="currentColor" stroke-width="64"/>
+                <circle cx="982.18" cy="360.95" r="76.96" fill="currentColor"/>
+                <path d="M1029.75 982.94A169.44 169.44 0 0 1 711.78 1100.15" fill="none" stroke="currentColor" stroke-width="64"/>
+              </svg>
+              <span>MiniGo</span>
+            </div>
+            <div style="font-family: var(--mono); font-size: 12px; color: var(--pink);">minigo.app</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 2: PROBLEM (SOFT LAVENDER + TACTILE PILLS + POLAROID) -->
+      <section class="slide bg-lavender">
+        <div>
+          <div class="kicker">01 &middot; the problem</div>
+          <h2 class="headline" style="font-size: 40px; max-width: 1080px;">
+            Finding and using Stellar apps still means searching, asking for links and juggling browser tabs.
+          </h2>
+          <svg class="wave" viewBox="0 0 220 12" fill="none"><path d="M2 7C26 2 48 11 72 6C96 1 118 11 142 6C166 1 190 10 218 5" stroke="#ec4899" stroke-width="3.5" stroke-linecap="round"/></svg>
+        </div>
+
+        <div class="grid-2-asym">
+          <div class="pill-stack">
+            <div class="tactile-row tactile-row--pink">
+              <div class="tactile-key">Hunt</div>
+              <div>Users have to search, ask around or wait for links to find a site for each need like swaps, lending or payments.</div>
+            </div>
+            <div class="tactile-row" style="background: #ffffff; color: var(--ink); border: 1.5px solid rgba(26,15,46,0.12);">
+              <div class="tactile-key">Tabs</div>
+              <div>Every action means opening another browser tab, reconnecting a wallet and starting from scratch.</div>
+            </div>
+            <div class="tactile-row tactile-row--plum">
+              <div class="tactile-key">Ad Spend</div>
+              <div>Builders spend and respend marketing separately on X and word of mouth to reach the exact same users.</div>
+            </div>
+          </div>
+
+          <div>
+            <div class="polaroid">
+              <div class="tape"></div>
+              <img src="assets/illu-tabs.jpg" alt="Fragmented browser tabs illustration" />
+              <div class="polaroid-cap">a new tab for every task</div>
+            </div>
+            <div class="sticky-note">no shared front door.</div>
+          </div>
+        </div>
+
+        <div class="foot">
+          <span>minigo &middot; problem</span>
+          <span class="foot-num">02 / 10</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 3: WHO FACES IT (WARM BLUSH PINK) -->
+      <section class="slide bg-blush">
+        <div>
+          <div class="kicker">02 &middot; who faces it</div>
+          <h2 class="headline" style="font-size: 44px;">
+            Two sides of the same visibility bottleneck.
+          </h2>
+          <svg class="wave" viewBox="0 0 220 12" fill="none"><path d="M2 7C26 2 48 11 72 6C96 1 118 11 142 6C166 1 190 10 218 5" stroke="#7c3aed" stroke-width="3.5" stroke-linecap="round"/></svg>
+        </div>
+
+        <div class="grid-2-even">
+          <div class="persona-box persona-box--white">
+            <div>
+              <div style="font-family: var(--mono); font-size: 12px; font-weight: 600; color: #7c3aed; text-transform: uppercase; margin-bottom: 10px;">Side A &middot; Stellar Users</div>
+              <h3 style="font-family: var(--serif); font-size: 32px; line-height: 1.12; margin-bottom: 14px;">
+                Toiling to find and juggle a different app for every task.
+              </h3>
+              <p style="font-size: 16.5px; line-height: 1.55; color: var(--ink-muted);">
+                Want to swap on Aquarius, lend on Blend or send a payment? Today you have to search, ask around for links, verify which site is real and open a separate browser tab for each use case.
+              </p>
+            </div>
+            <div class="persona-quote" style="color: var(--ink);">
+              "Why do I have to hunt for five websites just to use Stellar?"
+            </div>
+          </div>
+
+          <div class="persona-box persona-box--plum">
+            <div>
+              <div style="font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--pink); text-transform: uppercase; margin-bottom: 10px;">Side B &middot; Stellar Builders</div>
+              <h3 style="font-family: var(--serif); font-size: 32px; line-height: 1.12; margin-bottom: 14px;">
+                Spending and respending marketing to reach users one by one.
+              </h3>
+              <p style="font-size: 16.5px; line-height: 1.55; color: var(--light-muted);">
+                Even the teams pitching in this room have to grind on X, rely on word of mouth and pay for marketing from scratch because there is no single place where Stellar users already gather.
+              </p>
+            </div>
+            <div class="persona-quote" style="color: var(--pink);">
+              "Every team is burning budget separately just to reach the same audience."
+            </div>
+          </div>
+        </div>
+
+        <div class="foot">
+          <span>minigo &middot; who faces it</span>
+          <span class="foot-num">03 / 10</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 4: SOLUTION & MOAT (DEEP PLUM + CIRCLE SPOT ILLUSTRATION) -->
+      <section class="slide bg-plum">
+        <div>
+          <div class="kicker">03 &middot; the moat</div>
+          <h2 class="headline" style="font-size: 44px; max-width: 1020px;">
+            Why spend marketing per app when every Stellar user can live in one place?
+          </h2>
+          <svg class="wave" viewBox="0 0 220 12" fill="none"><path d="M2 7C26 2 48 11 72 6C96 1 118 11 142 6C166 1 190 10 218 5" stroke="#f49ac1" stroke-width="3.5" stroke-linecap="round"/></svg>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 0.85fr 1.15fr; gap: 44px; align-items: center; flex: 1;">
+          <div class="circle-spot">
+            <img src="assets/illu-superapp.jpg" alt="All Stellar apps flowing into MiniGo" />
+          </div>
+
+          <div class="pill-stack">
+            <div class="tactile-row tactile-row--pink" style="grid-template-columns: 1fr; padding: 20px 24px;">
+              <div style="font-family: var(--serif); font-weight: 700; font-size: 22px; margin-bottom: 4px;">01. Visibility Is the Moat</div>
+              <div>Every app that joins MiniGo brings its audience into one shared home so every user immediately discovers Blend, Aquarius and other Stellar apps in one tap.</div>
+            </div>
+
+            <div class="tactile-row tactile-row--lav" style="grid-template-columns: 1fr; padding: 20px 24px;">
+              <div style="font-family: var(--serif); font-weight: 700; font-size: 22px; margin-bottom: 4px;">02. Beyond Pure Wallets &amp; Aggregators</div>
+              <div>Pure wallets only store keys; web aggregators like Seidar wrap a few DeFi actions behind external wallets. MiniGo is an open super-app that gives third-party Stellar apps direct visibility.</div>
+            </div>
+
+            <div class="tactile-row tactile-row--dark-outline" style="grid-template-columns: 1fr; padding: 20px 24px;">
+              <div style="font-family: var(--serif); font-weight: 700; font-size: 22px; margin-bottom: 4px; color: var(--pink);">03. Built to Convert Traffic</div>
+              <div>1-tap passkey onboarding, sponsored gas and an AI assistant remove setup friction so users who discover an app actually complete their first transaction.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="foot">
+          <span>minigo &middot; solution</span>
+          <span class="foot-num">04 / 10</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 5: PRODUCT & CONVERSION (WARM CREAM) -->
+      <section class="slide bg-cream">
+        <div>
+          <div class="kicker">04 &middot; product &amp; conversion</div>
+          <h2 class="headline" style="font-size: 44px;">
+            One front door, built to convert every tap.
+          </h2>
+          <svg class="wave" viewBox="0 0 220 12" fill="none"><path d="M2 7C26 2 48 11 72 6C96 1 118 11 142 6C166 1 190 10 218 5" stroke="#ec4899" stroke-width="3.5" stroke-linecap="round"/></svg>
+        </div>
+
+        <div class="grid-2-asym">
+          <div class="pill-stack">
+            <div class="tactile-row" style="background: #ffffff; border: 1.5px solid rgba(26,15,46,0.12); grid-template-columns: 56px 1fr;">
+              <div class="tactile-key" style="color: #7c3aed;">01</div>
+              <div><strong style="display:block; margin-bottom:2px;">Instant App Discovery</strong>Open live Stellar protocols like Blend and Aquarius natively inside MiniGo through our Freighter &amp; SEP-43 mobile bridge.</div>
+            </div>
+            <div class="tactile-row tactile-row--lav" style="grid-template-columns: 56px 1fr;">
+              <div class="tactile-key">02</div>
+              <div><strong style="display:block; margin-bottom:2px;">Fast Onboarding Advantage</strong>1-tap biometric passkeys deploy a gas-sponsored Soroban smart account (C...) with no seed phrases so new visitors do not bounce.</div>
+            </div>
+            <div class="tactile-row tactile-row--pink" style="grid-template-columns: 56px 1fr;">
+              <div class="tactile-key">03</div>
+              <div><strong style="display:block; margin-bottom:2px;">Voice &amp; Text AI Navigation</strong>Users say "swap on Aqua" or "open Blend" and MiniGo routes straight into the right app or a clear confirmation card.</div>
+            </div>
+          </div>
+
+          <div>
+            <div class="phone-card">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-weight: 700; font-size: 16px;">MiniGo</span>
+                <span style="font-family: var(--mono); font-size: 11px; background: var(--pink); color: var(--ink); padding: 4px 10px; border-radius: 999px; font-weight: 600;">PASSKEY C...</span>
+              </div>
+              <div style="background: rgba(255,255,255,0.06); border-radius: 16px; padding: 14px 16px;">
+                <div style="font-family: var(--mono); font-size: 10.5px; color: var(--pink);">PORTFOLIO BALANCE</div>
+                <div style="font-size: 32px; font-weight: 700; margin-top: 2px;">$142.50</div>
+                <div style="font-family: var(--mono); font-size: 11px; color: var(--light-muted); margin-top: 2px;">XLM &middot; USDC &middot; Gas Sponsored</div>
+              </div>
+              <div class="app-pill">
+                <div style="display: flex; align-items: center; gap: 11px;">
+                  <img src="assets/icons/blend.png" alt="Blend"/>
+                  <div><div style="font-weight: 700; font-size: 14px;">Blend</div><div style="font-size: 11.5px; color: var(--light-muted);">Lending &amp; backstop pools</div></div>
+                </div>
+                <span style="font-family: var(--mono); font-size: 11px; color: var(--pink);">OPEN &rarr;</span>
+              </div>
+              <div class="app-pill">
+                <div style="display: flex; align-items: center; gap: 11px;">
+                  <img src="assets/icons/aquarius.png" alt="Aquarius"/>
+                  <div><div style="font-weight: 700; font-size: 14px;">Aquarius</div><div style="font-size: 11.5px; color: var(--light-muted);">Swap XLM, AQUA &amp; assets</div></div>
+                </div>
+                <span style="font-family: var(--mono); font-size: 11px; color: var(--pink);">SWAP &rarr;</span>
+              </div>
+              <div style="background: var(--lavender); color: var(--ink); border-radius: 14px; padding: 12px 14px; font-weight: 600; font-size: 13px; display: flex; align-items: center; gap: 10px;">
+                <span style="font-family: var(--mono); background: var(--ink); color: #fff; font-size: 10px; padding: 3px 7px; border-radius: 6px;">AI</span>
+                <span>"Swap XLM on Aqua or open Blend"</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="foot">
+          <span>minigo &middot; product</span>
+          <span class="foot-num">05 / 10</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 6: TRACTION (DEEP PLUM + DASHED LEDGER) -->
+      <section class="slide bg-plum">
+        <div>
+          <div class="kicker">05 &middot; traction &amp; shipped proof</div>
+          <h2 class="headline" style="font-size: 46px;">
+            Working end to end. Downloadable today.
+          </h2>
+          <svg class="wave" viewBox="0 0 220 12" fill="none"><path d="M2 7C26 2 48 11 72 6C96 1 118 11 142 6C166 1 190 10 218 5" stroke="#f49ac1" stroke-width="3.5" stroke-linecap="round"/></svg>
+        </div>
+
+        <div class="dashed-ledger">
+          <div style="font-family: var(--script); font-size: 26px; color: var(--lavender-card);">what is live right now</div>
+          <table class="ledger-table">
+            <thead>
+              <tr>
+                <th>Layer</th>
+                <th>Shipped Proof</th>
+                <th>What It Enables</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="ledger-tag">Android APK</td>
+                <td style="font-family: var(--mono); font-size: 14px; color: var(--pink); width: 250px;">minigo.app/minigo.apk</td>
+                <td>Public native mobile app with verified WebAuthn domain links and biometric unlock.</td>
+              </tr>
+              <tr>
+                <td class="ledger-tag">Live Protocols</td>
+                <td style="font-family: var(--mono); font-size: 14px; color: var(--pink);">Blend + Aquarius</td>
+                <td>Real Stellar apps running natively inside our hardened mobile host with zero tab switching.</td>
+              </tr>
+              <tr>
+                <td class="ledger-tag">Wallet SDK</td>
+                <td style="font-family: var(--mono); font-size: 14px; color: var(--pink);">SEP-43 + Freighter</td>
+                <td>Drop-in compatibility for any Stellar web app, plus our Stellar-Wallets-Kit PR ready to merge.</td>
+              </tr>
+              <tr>
+                <td class="ledger-tag">Core Infra</td>
+                <td style="font-family: var(--mono); font-size: 14px; color: var(--pink);">Soroban + api.minigo.app</td>
+                <td>Rust SmartWallet &amp; Factory paired with our 3-tier AI assistant and gas-sponsoring relayer.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="foot">
+          <span>minigo &middot; traction</span>
+          <span class="foot-num">06 / 10</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 7: TARGET AUDIENCE & MARKET (SOFT LAVENDER + GROWTH ILLUSTRATION) -->
+      <section class="slide bg-lavender">
+        <div>
+          <div class="kicker">06 &middot; target audience &amp; market</div>
+          <h2 class="headline" style="font-size: 42px; max-width: 1020px;">
+            Start with active Stellar users, then unlock crypto &amp; non-crypto entry.
+          </h2>
+          <svg class="wave" viewBox="0 0 220 12" fill="none"><path d="M2 7C26 2 48 11 72 6C96 1 118 11 142 6C166 1 190 10 218 5" stroke="#ec4899" stroke-width="3.5" stroke-linecap="round"/></svg>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 0.78fr 1.22fr; gap: 40px; align-items: center; flex: 1;">
+          <div>
+            <div class="polaroid" style="transform: rotate(1.5deg); width: 320px;">
+              <div class="tape" style="background: rgba(244, 154, 193, 0.72);"></div>
+              <img src="assets/illu-growth.jpg" alt="Audience expansion ladder illustration" style="height: 260px;" />
+              <div class="polaroid-cap">bottom-up audience ladder</div>
+            </div>
+          </div>
+
+          <div class="pill-stack">
+            <div class="tactile-row" style="background: #ffffff; border: 1.5px solid rgba(26,15,46,0.12); grid-template-columns: 150px 1fr; padding: 20px 24px;">
+              <div>
+                <div style="font-family: var(--mono); font-size: 11px; font-weight: 600; color: #7c3aed;">RING 01 &middot; NOW</div>
+                <div class="tactile-key" style="font-size: 20px; margin-top: 2px;">Stellar Core</div>
+              </div>
+              <div>Active Stellar users &amp; Soroban builders already juggling tabs for lending, bridging, rewards, swaps and more. Our immediate beachhead on Mainnet is to seed 20+ live apps.</div>
+            </div>
+
+            <div class="tactile-row tactile-row--pink" style="grid-template-columns: 150px 1fr; padding: 20px 24px;">
+              <div>
+                <div style="font-family: var(--mono); font-size: 11px; font-weight: 600; color: var(--ink);">RING 02 &middot; NEXT</div>
+                <div class="tactile-key" style="font-size: 20px; margin-top: 2px;">Crypto Users</div>
+              </div>
+              <div>Multi-chain users arriving on Stellar for USDC, yield, swaps or anything else who want one curated home instead of researching ecosystem URLs.</div>
+            </div>
+
+            <div class="tactile-row tactile-row--plum" style="grid-template-columns: 150px 1fr; padding: 20px 24px;">
+              <div>
+                <div style="font-family: var(--mono); font-size: 11px; font-weight: 600; color: var(--pink);">RING 03 &middot; SCALE</div>
+                <div class="tactile-key" style="font-size: 20px; margin-top: 2px;">Everyday Entry</div>
+              </div>
+              <div>Non-crypto users invited via links who never touch seed phrases or gas, unlocked directly by 1-tap passkeys.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="foot">
+          <span>minigo &middot; audience &amp; market</span>
+          <span class="foot-num">07 / 10</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 8: EARNING PLAN (DEEP PLUM + UPGRADES-STYLE TABLE) -->
+      <section class="slide bg-plum">
+        <div>
+          <div class="kicker">07 &middot; earning plan</div>
+          <h2 class="headline" style="font-size: 46px;">
+            Monetizing visibility, swaps and developer growth.
+          </h2>
+          <p style="font-size: 17px; color: var(--light-muted); margin-top: 10px;">
+            Builders already spend money trying to get users. MiniGo captures a slice of that acquisition spend plus high-frequency swap flow.
+          </p>
+        </div>
+
+        <div class="upgrade-table-wrap">
+          <table class="upgrade-table">
+            <thead>
+              <tr>
+                <th>Revenue Stream</th>
+                <th>Who Pays</th>
+                <th>Pricing &amp; When We Earn</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="col-stream">App Visibility &amp; Growth</td>
+                <td class="col-who">Stellar Apps</td>
+                <td>Featured catalog slots, category spotlights and cost-per-active-user launch campaigns. Higher conversion than cold X ads.</td>
+              </tr>
+              <tr>
+                <td class="col-stream">Swap &amp; Routing Fee</td>
+                <td class="col-who">End Users</td>
+                <td>Small, transparent 0.25% to 0.5% convenience fee on in-wallet XLM, USDC and asset swaps once Mainnet volume scales.</td>
+              </tr>
+              <tr>
+                <td class="col-stream">Sponsored Gas Tier</td>
+                <td class="col-who">Developers</td>
+                <td>Usage-based relayer plans for apps that subsidize onboarding and first-transaction fees for users acquired through MiniGo.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="foot">
+          <span>minigo &middot; business model</span>
+          <span class="foot-num">08 / 10</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 9: TEAM & NEXT 90 DAYS (WARM BLUSH PINK) -->
+      <section class="slide bg-blush">
+        <div>
+          <div class="kicker">08 &middot; team &amp; next 90 days</div>
+          <h2 class="headline" style="font-size: 42px;">
+            Multi-chain builders with product &amp; growth depth.
+          </h2>
+          <svg class="wave" viewBox="0 0 220 12" fill="none"><path d="M2 7C26 2 48 11 72 6C96 1 118 11 142 6C166 1 190 10 218 5" stroke="#7c3aed" stroke-width="3.5" stroke-linecap="round"/></svg>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+          <div class="team-card">
+            <div style="display: flex; align-items: center; gap: 16px;">
+              <img src="assets/victor.jpg" alt="Victor Ademiju" class="team-photo" />
+              <div>
+                <div style="font-family: var(--serif); font-size: 26px; font-weight: 700;">Victor Ademiju</div>
+                <div style="font-family: var(--mono); font-size: 12px; font-weight: 600; color: #7c3aed; text-transform: uppercase;">Co-Founder &middot; Product &amp; Engineering</div>
+              </div>
+            </div>
+            <p style="font-size: 15px; line-height: 1.5; color: var(--ink-muted);">
+              Multi-chain engineer and product leader across Stellar, Solana (built Knapstore), EVM and Sui. Built Rust smart contracts, Soroban security tooling (Sanctifier) and ZK payments (Ghxst) while leading product teams across Web3.
+            </p>
+          </div>
+
+          <div class="team-card">
+            <div style="display: flex; align-items: center; gap: 16px;">
+              <img src="assets/stephen.jpg" alt="Stephen Oyebamiji" class="team-photo" />
+              <div>
+                <div style="font-family: var(--serif); font-size: 26px; font-weight: 700;">Stephen Oyebamiji</div>
+                <div style="font-family: var(--mono); font-size: 12px; font-weight: 600; color: #7c3aed; text-transform: uppercase;">Co-Founder &middot; Growth &amp; Engineering</div>
+              </div>
+            </div>
+            <p style="font-size: 15px; line-height: 1.5; color: var(--ink-muted);">
+              Full-stack developer and growth lead. Combines hands-on engineering with go-to-market strategy, brand positioning, community growth and ecosystem partnerships to bring users and Stellar builders onto MiniGo.
+            </p>
+          </div>
+        </div>
+
+        <div class="road-strip">
+          <div class="road-pill" style="background: var(--plum); color: var(--light);">
+            <div style="font-family: var(--mono); font-size: 11px; color: var(--pink); margin-bottom: 4px;">NEXT 30 DAYS</div>
+            Smart contract security review &amp; Stellar Mainnet launch
+          </div>
+          <div class="road-pill" style="background: var(--lavender-card); color: var(--ink);">
+            <div style="font-family: var(--mono); font-size: 11px; color: #5b21b6; margin-bottom: 4px;">NEXT 60 DAYS</div>
+            Merge MiniGoModule into Stellar-Wallets-Kit for 1-line app support
+          </div>
+          <div class="road-pill" style="background: var(--pink); color: var(--ink);">
+            <div style="font-family: var(--mono); font-size: 11px; color: var(--ink); margin-bottom: 4px;">NEXT 90 DAYS</div>
+            Ship iOS build &amp; onboard 20+ live Stellar ecosystem apps
+          </div>
+        </div>
+
+        <div class="foot">
+          <span>minigo &middot; team</span>
+          <span class="foot-num">09 / 10</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 10: CLOSE (DEEP PLUM + LAVENDER QR CIRCLE) -->
+      <section class="slide bg-plum">
+        <div style="height: 12px;"></div>
+
+        <div style="display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 48px; align-items: center;">
+          <div>
+            <h2 class="headline" style="font-size: 68px; line-height: 1.03;">
+              One place.<br/>Every Stellar app.<br/>Shared growth.
+            </h2>
+            <svg class="wave" style="width: 280px; margin-top: 14px;" viewBox="0 0 220 12" fill="none"><path d="M2 7C26 2 48 11 72 6C96 1 118 11 142 6C166 1 190 10 218 5" stroke="#f49ac1" stroke-width="3.5" stroke-linecap="round"/></svg>
+            <div class="kicker" style="margin-top: 22px; font-size: 28px;">try it right now</div>
+            <p style="font-size: 19px; line-height: 1.5; color: var(--light-muted); max-width: 500px; margin-top: 8px;">
+              Scan the QR code to download the Android app directly and explore Stellar apps in one home.
+            </p>
+            <div style="display: flex; gap: 24px; margin-top: 24px; font-family: var(--mono); font-size: 13px; color: var(--pink);">
+              <span>minigo.app</span>
+              <span>minigo.app/minigo.apk</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="circle-spot" style="flex-direction: column; gap: 10px; background: var(--lavender); padding: 36px;">
+              <img src="assets/qr-apk.svg" alt="QR Code to download MiniGo Android APK" style="width: 220px; height: 220px;" />
+              <div style="font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--ink);">DIRECT ANDROID APK</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="foot">
+          <span>minigo &middot; thank you</span>
+          <span class="foot-num">10 / 10</span>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- Presenter Controls -->
+  <div class="hud" aria-label="Slide controls">
+    <button id="prevBtn" title="Previous (Left Arrow)">&larr; Prev</button>
+    <span class="hud-counter" id="counter">01 / 10</span>
+    <button id="nextBtn" title="Next (Right Arrow / Space)">Next &rarr;</button>
+    <button id="gridBtn" title="Overview Grid (G)">Grid</button>
+    <button id="fsBtn" title="Fullscreen (F)">Present</button>
+    <button id="printBtn" class="hud-primary" title="Export 16:9 PDF (P)">Export PDF</button>
+  </div>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll(".slide"));
+    const scaler = document.getElementById("scaler");
+    const counter = document.getElementById("counter");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const gridBtn = document.getElementById("gridBtn");
+    const fsBtn = document.getElementById("fsBtn");
+    const printBtn = document.getElementById("printBtn");
+
+    let current = 0;
+
+    function fitStage() {
+      if (document.body.classList.contains("overview-mode")) {
+        const cards = scaler.querySelectorAll(".slide");
+        const colW = Math.min(440, (window.innerWidth - 96) / Math.max(1, Math.floor((window.innerWidth - 72) / 440)));
+        const s = colW / 1280;
+        cards.forEach((el) => {
+          el.style.transform = `scale(${s})`;
+          el.style.marginBottom = `-${720 * (1 - s)}px`;
+          el.style.marginRight = `-${1280 * (1 - s)}px`;
+        });
+        return;
+      }
+      slides.forEach((el) => {
+        el.style.transform = "";
+        el.style.marginBottom = "";
+        el.style.marginRight = "";
+      });
+      const pad = 40;
+      const scale = Math.min(
+        (window.innerWidth - pad) / 1280,
+        (window.innerHeight - pad - 44) / 720,
+        1.15
+      );
+      scaler.style.transform = `scale(${scale})`;
+    }
+
+    function goTo(index) {
+      current = Math.max(0, Math.min(slides.length - 1, index));
+      slides.forEach((s, i) => s.classList.toggle("active", i === current));
+      const num = String(current + 1).padStart(2, "0");
+      const total = String(slides.length).padStart(2, "0");
+      counter.textContent = `${num} / ${total}`;
+      history.replaceState(null, "", `#${current + 1}`);
+    }
+
+    function toggleOverview() {
+      document.body.classList.toggle("overview-mode");
+      gridBtn.textContent = document.body.classList.contains("overview-mode") ? "Slides" : "Grid";
+      fitStage();
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    prevBtn.addEventListener("click", () => goTo(current - 1));
+    nextBtn.addEventListener("click", () => goTo(current + 1));
+    gridBtn.addEventListener("click", toggleOverview);
+    fsBtn.addEventListener("click", toggleFullscreen);
+    printBtn.addEventListener("click", () => {
+      if (document.body.classList.contains("overview-mode")) toggleOverview();
+      window.print();
+    });
+
+    slides.forEach((slide, idx) => {
+      slide.addEventListener("click", () => {
+        if (document.body.classList.contains("overview-mode")) {
+          toggleOverview();
+          goTo(idx);
+        }
+      });
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") {
+        if (!document.body.classList.contains("overview-mode")) {
+          e.preventDefault();
+          goTo(current + 1);
+        }
+      } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+        if (!document.body.classList.contains("overview-mode")) {
+          e.preventDefault();
+          goTo(current - 1);
+        }
+      } else if (e.key === "g" || e.key === "G") {
+        toggleOverview();
+      } else if (e.key === "f" || e.key === "F") {
+        toggleFullscreen();
+      } else if (e.key === "p" || e.key === "P") {
+        if (document.body.classList.contains("overview-mode")) toggleOverview();
+        window.print();
+      } else if (e.key === "Escape" && document.body.classList.contains("overview-mode")) {
+        toggleOverview();
+      }
+    });
+
+    window.addEventListener("resize", fitStage);
+
+    const hashSlide = parseInt(location.hash.replace("#", ""), 10);
+    if (!Number.isNaN(hashSlide) && hashSlide >= 1 && hashSlide <= slides.length) {
+      goTo(hashSlide - 1);
+    } else {
+      goTo(0);
+    }
+    fitStage();
+  </script>
+</body>
+</html>

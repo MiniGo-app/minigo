@@ -264,7 +264,7 @@ export async function signChallengeWithPasskey(challengeBytes: Uint8Array, keyId
     timeout: 60_000,
     userVerification: "preferred",
     ...(keyIdBase64Url
-      ? { allowCredentials: [{ id: keyIdBase64Url, type: "public-key" }] }
+      ? { allowCredentials: [{ id: keyIdBase64Url, type: "public-key", transports: ["internal"] }] }
       : {}),
   });
 

@@ -1,6 +1,6 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import { NETWORK } from "@/stellar/network";
-import { connectExistingPasskey, createPasskeyCredential } from "@/wallet/passkey";
+import { connectExistingPasskey, createPasskeyCredential, type PasskeyCredential } from "@/wallet/passkey";
 import { ensurePasskeyContractDeployed, isContractDeployed } from "@/wallet/sorobanAccount";
 import type { BackupInfo, PasskeyInfo, Profile } from "./WalletProvider";
 
@@ -25,15 +25,18 @@ const OnboardingContext = createContext<OnboardingValue | null>(null);
 
 export function OnboardingProvider({ children }: { children: ReactNode }) {
   const [draft, setDraft] = useState<Draft | null>(null);
+  const pendingCredRef = useRef<PasskeyCredential | null>(null);
 
   const startNew = useCallback(async () => {
+    pendingCredRef.current = null;
     const next: Draft = { mode: "create", address: "", passkey: null, backup: null, profile: null };
     setDraft(next);
     return next;
   }, []);
 
   const createPasskeyWallet = useCallback(async () => {
-    const cred = await createPasskeyCredential("MiniGo Wallet", NETWORK.networkPassphrase);
+    const cred = pendingCredRef.current ?? (await createPasskeyCredential("MiniGo Wallet", NETWORK.networkPassphrase));
+    pendingCredRef.current = cred;
     await ensurePasskeyContractDeployed({
       keyIdBytes: cred.keyIdBytes,
       publicKey: cred.publicKey,

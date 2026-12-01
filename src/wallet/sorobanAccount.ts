@@ -20,7 +20,7 @@ import {
 import { Buffer } from "buffer";
 import { USDC_ISSUER } from "@minigo/wallet-sdk/core/assets.ts";
 import type { AccountState, Balance } from "@minigo/wallet-sdk/core/horizon.ts";
-import type { Signer } from "passkey-kit-sdk";
+import { Client as PasskeyClient, type Signer } from "passkey-kit-sdk";
 import { NETWORK } from "@/stellar/network";
 import {
   PASSKEY_WASM_HASH,
@@ -126,21 +126,38 @@ export async function ensurePasskeyContractDeployed(params: {
   const challenge = buildGenesisBindingChallenge(params.contractId, signer, NETWORK.networkPassphrase);
   const { sig } = await signChallengeWithPasskey(challenge, toBase64Url(params.keyIdBytes));
 
-  const spec = getWalletContractSpec(params.contractId, NETWORK.networkPassphrase);
-  const signerScVal = spec.nativeToScVal(
-    signer,
-    xdr.ScSpecTypeDef.scSpecTypeUdt(new xdr.ScSpecTypeUdt({ name: "Signer" })),
+  const assembledDeploy = await PasskeyClient.deploy(
+    { signer, proof: sig },
+    {
+      rpcUrl: NETWORK.sorobanRpcUrl,
+      wasmHash: PASSKEY_WASM_HASH,
+      networkPassphrase: NETWORK.networkPassphrase,
+      address: deployer.publicKey(),
+      salt: Buffer.from(sha256(params.keyIdBytes)),
+    } as unknown as Parameters<typeof PasskeyClient.deploy>[1],
   );
-  const proofScVal = spec.nativeToScVal(
-    sig,
-    xdr.ScSpecTypeDef.scSpecTypeUdt(new xdr.ScSpecTypeUdt({ name: "Secp256r1Signature" })),
-  );
+  if (assembledDeploy.simulation && rpc.Api.isSimulationError(assembledDeploy.simulation)) {
+    throw new Error(`Contract deploy simulation failed: ${assembledDeploy.simulation.error}`);
+  }
+  const builtDeployOp = assembledDeploy.built?.operations[0] as
+    | { type?: string; func?: xdr.HostFunction; auth?: xdr.SorobanAuthorizationEntry[] }
+    | undefined;
+  if (!builtDeployOp?.func) {
+    throw new Error("Failed to build smart account deploy operation.");
+  }
 
-  const deployOp = Operation.createCustomContract({
-    address: Address.fromString(deployer.publicKey()),
-    wasmHash: Buffer.from(PASSKEY_WASM_HASH, "hex"),
-    salt: Buffer.from(sha256(params.keyIdBytes)),
-    constructorArgs: [signerScVal, proofScVal],
+  const { sequence } = await server.getLatestLedger();
+  const validUntil = sequence + 100;
+  const signedAuth = await Promise.all(
+    (builtDeployOp.auth ?? []).map((entry) =>
+      entry.credentials.type === "sorobanCredentialsAddress"
+        ? authorizeEntry(entry, deployer, validUntil, NETWORK.networkPassphrase)
+        : Promise.resolve(entry),
+    ),
+  );
+  const deployOp = Operation.invokeHostFunction({
+    func: builtDeployOp.func,
+    auth: signedAuth,
   });
 
   if (BACKEND_URL) {
@@ -149,20 +166,8 @@ export async function ensurePasskeyContractDeployed(params: {
       .addOperation(deployOp)
       .setTimeout(30)
       .build();
-    const prep = await relayerPost<{ xdr: string; latestLedger: number }>("/relayer/prepare", { xdr: draftTx.toXDR() });
-    const preparedTx = TransactionBuilder.fromXDR(prep.xdr, NETWORK.networkPassphrase);
-    const validUntil = prep.latestLedger + 100;
-    const op = preparedTx.operations[0] as unknown as { auth?: xdr.SorobanAuthorizationEntry[] };
-    if (op?.auth?.length) {
-      op.auth = await Promise.all(
-        op.auth.map((entry) =>
-          entry.credentials.type === "sorobanCredentialsAddress"
-            ? authorizeEntry(entry, deployer, validUntil, NETWORK.networkPassphrase)
-            : Promise.resolve(entry),
-        ),
-      );
-    }
-    const res = await relayerPost<{ hash: string }>("/relayer/submit", { xdr: preparedTx.toXDR() });
+    const prep = await relayerPost<{ xdr: string }>("/relayer/prepare", { xdr: draftTx.toXDR() });
+    const res = await relayerPost<{ hash: string }>("/relayer/submit", { xdr: prep.xdr });
     return { deployed: true, hash: res.hash };
   }
 
@@ -181,25 +186,10 @@ export async function ensurePasskeyContractDeployed(params: {
     throw new Error(`Contract deploy simulation failed: ${sim.error}`);
   }
 
-  const { sequence } = await server.getLatestLedger();
-  const validUntil = sequence + 100;
-  const authEntries = sim.result?.auth ?? [];
-  const signedAuth = await Promise.all(
-    authEntries.map((entry) =>
-      entry.credentials.type === "sorobanCredentialsAddress"
-        ? authorizeEntry(entry, deployer, validUntil, NETWORK.networkPassphrase)
-        : Promise.resolve(entry),
-    ),
-  );
+  const finalTx = rpc.assembleTransaction(tx, sim).build();
+  finalTx.sign(sponsor);
 
-  const built = rpc.assembleTransaction(tx, sim).build();
-  const invokeOp = built.operations[0] as unknown as { auth?: xdr.SorobanAuthorizationEntry[] };
-  if (invokeOp && signedAuth.length > 0) {
-    invokeOp.auth = signedAuth;
-  }
-  built.sign(sponsor);
-
-  const hash = await submitAndWait(built.toXDR());
+  const hash = await submitAndWait(finalTx.toXDR());
   return { deployed: true, hash };
 }
 

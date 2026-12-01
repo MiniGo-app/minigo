@@ -17,8 +17,8 @@ export function Hero({ onOpenTry, onOpenHow }: HeroProps) {
         </span>
       </h1>
       <p className="lead rise" style={{ "--d": ".6s" } as CSSProperties}>
-        Easy to set up with no seed phrase to write down. Your keys back themselves up encrypted so a lost phone
-        is not a lost wallet.
+        Every Stellar app, one passkey away. Pay, lend, split bills, and play inside a single wallet — or just speak
+        what you want done, no tab-switching or seed phrases needed.
       </p>
       <div className="actions rise" style={{ "--d": ".75s" } as CSSProperties}>
         <button className="btn btn-solid" type="button" onClick={onOpenTry}>

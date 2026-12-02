@@ -1,6 +1,6 @@
 import * as Clipboard from "expo-clipboard";
 import { Link, useRouter } from "expo-router";
-import { ArrowUp, Bell, Copy, Eye, EyeOff, Plus } from "lucide-react-native";
+import { ArrowUp, Bell, Copy, Droplets, Eye, EyeOff, Plus } from "lucide-react-native";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, View } from "react-native";
 import { AppIcon } from "@/components/AppIcon";
@@ -53,7 +53,7 @@ export default function HomeScreen() {
     setFunding(true);
     try {
       await fundTestnet();
-      toast("Added 10,000 test XLM");
+      toast("Test XLM airdropped");
     } catch (error) {
       toast(errorMessage(error));
     } finally {
@@ -152,6 +152,18 @@ export default function HomeScreen() {
               </Text>
               <ArrowUp size={16} color="#FFFFFF" strokeWidth={2} />
             </Pressable>
+            {isTestnet && (
+              <Pressable accessibilityRole="button" onPress={fund} disabled={funding} style={styles.heroButton} accessibilityLabel="Airdrop test XLM">
+                {funding ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <Droplets size={16} color="#FFFFFF" strokeWidth={2} />
+                )}
+                <Text weight="medium" size={14.5} color="#FFFFFF">
+                  {funding ? "Funding…" : "Airdrop"}
+                </Text>
+              </Pressable>
+            )}
           </View>
         </View>
       </View>

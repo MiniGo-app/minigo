@@ -7,6 +7,7 @@ import {
   Asset,
   Contract,
   Keypair,
+  Operation,
   StrKey,
   TransactionBuilder,
   hash as stellarHash,
@@ -377,19 +378,33 @@ export async function sendFromPasskeyWallet(params: {
     signedAuth.push(entry);
   }
 
-  const op = builtTx.operations[0] as unknown as { auth?: xdr.SorobanAuthorizationEntry[] };
-  if (op && signedAuth.length > 0) op.auth = signedAuth;
+  const op = builtTx.operations[0] as unknown as {
+    func: xdr.HostFunction;
+    auth?: xdr.SorobanAuthorizationEntry[];
+  };
+  const sorobanData = (builtTx as unknown as { sorobanData?: xdr.SorobanTransactionData }).sorobanData;
+  const signedTx =
+    op && signedAuth.length > 0
+      ? new TransactionBuilder(new Account(builtTx.source, String(BigInt(builtTx.sequence) - 1n)), {
+          fee: builtTx.fee,
+          networkPassphrase: NETWORK.networkPassphrase,
+          sorobanData,
+        })
+          .addOperation(Operation.invokeHostFunction({ func: op.func, auth: signedAuth }))
+          .setTimeout(30)
+          .build()
+      : builtTx;
 
   if (BACKEND_URL) {
-    const res = await relayerPost<{ hash: string }>("/relayer/submit", { xdr: builtTx.toXDR() });
+    const res = await relayerPost<{ hash: string }>("/relayer/submit", { xdr: signedTx.toXDR() });
     return { hash: res.hash };
   }
 
-  const resim = await server.simulateTransaction(builtTx);
+  const resim = await server.simulateTransaction(signedTx);
   if (rpc.Api.isSimulationError(resim)) {
     throw new Error(`Passkey authorization failed: ${resim.error}`);
   }
-  const finalTx = rpc.assembleTransaction(builtTx, resim).build();
+  const finalTx = rpc.assembleTransaction(signedTx, resim).build();
   if (!localSponsor) throw new Error("Missing testnet sponsor");
   finalTx.sign(localSponsor);
 
